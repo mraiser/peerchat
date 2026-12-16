@@ -15,7 +15,7 @@ Your conversations are saved only on the two devices in the conversation.
 - You need to be signed in as an admin on your device.
 - The other device has to allow messages from you: your device needs the `admin` or `peerchat` group on their device, in their **Security** app. Messages to a device that doesn't allow you yet stay waiting.
 
-To install Peerchat, open the **Development** app, choose **git import** and import `https://github.com/mraiser/peerchat`. Restart Newbound once. Later updates load without a restart.
+To install Peerchat, open the **Development** app, press **⎇ git** at the top, then **⇩ import from git**, and import `https://github.com/mraiser/peerchat`. Restart Newbound once. Later updates load without a restart.
 
 ## How to use it
 
