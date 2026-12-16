@@ -16,6 +16,20 @@ function day(t){
 function stamp(t){ return !t ? '' : day(t) == 'Today' ? clock(t) : day(t); }
 function current(){ for (var i in S.chats) if (S.chats[i].id == S.peer) return S.chats[i]; return null; }
 
+// Newbound's Alerts (window.NBAlerts, mounted by ⌂ on a Newbound that has
+// them): the open chat claims its tag "peerchat-<peer>", so a message for the
+// chat you're looking at doesn't pop up. Alerts only honours a claim while
+// this tab is visible. NBAlerts may arrive after this page: synced again later.
+var CLAIMED = null;
+function syncClaim(){
+  var a = window.NBAlerts; if (!a || !a.claim) return;
+  var want = S.peer ? 'peerchat-' + S.peer : null;
+  if (CLAIMED == want) return;
+  if (CLAIMED) a.unclaim(CLAIMED);
+  if (want) a.claim(want);
+  CLAIMED = want;
+}
+
 // ---- chat list ----
 function renderList(){
   var list = $(ME).find('.pc-list').empty();
@@ -97,6 +111,7 @@ function open(id){
   renderHead();
   renderThread();
   loadThread();
+  syncClaim();
   $(ME).find('.pc-input').focus();
 }
 
@@ -104,6 +119,7 @@ $(ME).find('.pc-back').click(function(){
   S.peer = null;
   $(ME).find('.pc').removeClass('open');
   renderList();
+  syncClaim();
 });
 
 // ---- composer: Enter sends, Shift+Enter is a new line ----
@@ -150,4 +166,8 @@ me.ready = function(){
   loadChats();
   subscribe();
   setInterval(loadChats, 15000);
+  setInterval(syncClaim, 2000);
+  // A link to one chat (an alert's): peerchat/index.html#<peer id>
+  var h = location.hash.replace(/^#/, '');
+  if (/^[0-9a-fA-F-]{36}$/.test(h)) open(h);
 };

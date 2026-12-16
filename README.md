@@ -35,6 +35,16 @@ To update: `dev.github.update` with library `peerchat`. To uninstall:
   connects (or when you next send to it).
 - On a narrow screen the app shows one pane at a time.
 
+
+## Alerts
+
+On a Newbound with Alerts (mraiser/newbound#76), a new message pops up on
+any open Newbound page, or as a system notification when Newbound is in the
+background: the sender's name, the message, and a link straight to the chat
+(`/peerchat/index.html#<peer id>`). Not for the chat you're looking at: an
+open chat claims its alert. Settings → Alerts → **New messages** turns it
+off. The kind is declared in `data/peerchat/_ASSETS/alerts.json`. An older
+Newbound: nothing changes.
 ## Who can message you
 
 The `receive` command is open to peers in the `admin` or `peerchat`
