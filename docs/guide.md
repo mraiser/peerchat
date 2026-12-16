@@ -4,9 +4,9 @@ Peerchat lets you send text messages between devices that run Newbound: two of y
 
 ## What it's for
 
-Peerchat works like a messaging app, but there's no chat server and no account. A message goes from your device straight to the other device, over the encrypted peer connection they already have. If the other device is offline, the message waits on your device and is sent when that device connects again.
+Peerchat works like a messaging app, but there's no chat server. A message goes from your device straight to the other device, over the encrypted peer connection they already have. If the other device is offline, the message waits on your device and is sent when that device connects again.
 
-Your conversations are saved only on the two devices in the conversation. Nobody sits in the middle.
+Your conversations are saved only on the two devices in the conversation.
 
 ## Before you start
 
