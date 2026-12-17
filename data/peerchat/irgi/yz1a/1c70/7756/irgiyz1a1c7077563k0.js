@@ -33,7 +33,7 @@ function avatar(c, cls){
 }
 
 // All state lives here; the DOM only renders it.
-var S = { chats: [], peer: null, msgs: [], hits: null, query: '', calls: false, find: null, spoiled: {}, bar: null };
+var S = { chats: [], peer: null, msgs: [], hits: null, query: '', calls: false, find: null, spoiled: {}, bar: null, xfer: {}, uploads: [], filter: 'all', all: null, mtab: 'media' };
 function current(){ for (var i in S.chats) if (S.chats[i].id == S.peer) return S.chats[i]; return null; }
 function chatOf(id){ for (var i in S.chats) if (S.chats[i].id == id) return S.chats[i]; return { id: id, name: id.slice(0, 8), connected: false }; }
 function isMuted(c){ return !!c && (c.mute == -1 || c.mute > Date.now()); }
@@ -192,17 +192,27 @@ function renderList(){
   sorted().forEach(function(c){ list.appendChild(chatRow(c)); });
 }
 
+var FILTERS = [['all', 'All'], ['media', 'Media'], ['files', 'Files'], ['links', 'Links']];
+function hitKind(h){ if (h.file) return h.file.kind == 'photo' || h.file.kind == 'video' ? 'media' : h.file.kind == 'file' ? 'files' : 'other'; return new RegExp(URL_RE.source, 'i').test(h.text) ? 'links' : 'text'; }
 function renderSearch(list){
   var k = S.query.toLowerCase();
-  var names = sorted().filter(function(c){ return c.name.toLowerCase().indexOf(k) >= 0; });
+  var chips = el('div', 'filt');
+  FILTERS.forEach(function(f){
+    var b = el('button', 'chip' + (S.filter == f[0] ? ' on' : ''), f[1]); b.type = 'button';
+    b.addEventListener('click', function(){ S.filter = f[0]; renderList(); });
+    chips.appendChild(b);
+  });
+  list.appendChild(chips);
+  var names = S.filter != 'all' ? [] : sorted().filter(function(c){ return c.name.toLowerCase().indexOf(k) >= 0; });
+  var hits = (S.hits || []).filter(function(h){ return S.filter == 'all' || hitKind(h) == S.filter; });
   if (names.length) {
     list.appendChild(el('div', 'seclbl', 'Chats'));
     names.forEach(function(c){ list.appendChild(chatRow(c)); });
   }
   if (S.hits == null) { if (!names.length) list.appendChild(el('div', 'noresult', 'Searching…')); return; }
-  if (S.hits.length) {
+  if (hits.length) {
     list.appendChild(el('div', 'seclbl', 'Messages'));
-    S.hits.forEach(function(h){
+    hits.forEach(function(h){
       var c = chatOf(h.peer);
       var b = el('button', 'hit');
       b.type = 'button';
@@ -211,7 +221,8 @@ function renderSearch(list){
       mid.appendChild(el('span', 'name', c.name));
       var snip = el('span', 'snip');
       if (h.me) snip.appendChild(el('span', 'who', 'You: '));
-      marked(snip, snippet(h.text, k), S.query);
+      if (h.file) snip.appendChild(document.createTextNode({ photo: '📷 ', video: '🎬 ', voice: '🎤 ', round: '⏺ ' }[h.file.kind] || '📄 '));
+      marked(snip, h.text ? snippet(h.text, k) : h.file ? h.file.name : '', S.query);
       mid.appendChild(snip);
       b.appendChild(mid);
       b.appendChild(el('span', 'time', stamp(h.time)));
@@ -219,7 +230,7 @@ function renderSearch(list){
       list.appendChild(b);
     });
   }
-  if (!names.length && !S.hits.length) list.appendChild(el('div', 'noresult', 'Nothing found for “' + S.query + '”.'));
+  if (!names.length && !hits.length) list.appendChild(el('div', 'noresult', 'Nothing found for “' + S.query + '”.'));
 }
 // The words around the match, so a hit deep in a long message still shows it.
 function snippet(text, k){
@@ -292,12 +303,13 @@ function renderHead(){
   q('[data-act=video]').title = 'Video call ' + c.name;
   var th = q('.thread');
   th.className = 'thread' + (c.bg ? ' bg bg-' + c.bg : '');
+  if (c.bg == 'photo') th.style.setProperty('--bgimg', 'url("' + bgUrl(c) + '")'); else th.style.removeProperty('--bgimg');
   if (S.find) th.classList.add('finding');
 }
 
 // ---- thread ----
 function find(id, me){ for (var i = 0; i < S.msgs.length; i++) if (S.msgs[i].id == id && (me == null || !!S.msgs[i].me == !!me)) return S.msgs[i]; return null; }
-function plain(m){ return (m.text || '').replace(/\s+/g, ' ').trim(); }
+function plain(m){ var t = (m.text || '').replace(/\s+/g, ' ').trim(); if (!m.file) return t; var l = { photo: '📷 Photo', video: '🎬 Video', voice: '🎤 Voice message', round: '⏺ Video message', bg: '🖼 Chat background' }[m.file.kind] || '📄 ' + m.file.name; return t ? l + ' · ' + t : l; }
 function replyQuote(r){
   var t = find(r.id, r.me), c = current();
   var q = el('button', 'rq' + (t ? '' : ' gone'));
@@ -326,15 +338,158 @@ function reactions(m){
   });
   return groups.length ? box : null;
 }
+// ---- files in messages ----
+function human(n){ return n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(1) + ' GB'; }
+function extOf(name){ var m = /\.([a-z0-9]{1,5})$/i.exec(name || ''); return m ? m[1].toUpperCase() : 'FILE'; }
+var EXT_HUE = { PDF: '--f-html', ZIP: '--f-data', RAR: '--f-data', '7Z': '--f-data', GZ: '--f-data', DOC: '--f-css', DOCX: '--f-css', TXT: '--f-css', MD: '--f-css', XLS: '--f-3d', XLSX: '--f-3d', CSV: '--f-3d', PPT: '--f-cmd', PPTX: '--f-cmd' };
+function mediaUrl(fid, dl, peer){ return '../peerchat/media?peer=' + encodeURIComponent(peer || S.peer) + '&fid=' + encodeURIComponent(fid) + '&dl=' + (dl ? 1 : 0); }
+function dur(ms){ var s = Math.round((ms || 0) / 1000); return Math.floor(s / 60) + ':' + pad(s % 60); }
+function fitBox(f){
+  var w = f.w || 320, h = f.h || 240, k = Math.min(1, 320 / w, 320 / h);
+  return { w: Math.max(120, Math.round(w * k)), h: Math.max(80, Math.round(h * k)) };
+}
+function xferOf(f){ return S.xfer[f.fid] || null; }
+function progressBar(pct){ var b = el('div', 'bar'); var i = el('i'); i.style.width = Math.round(pct * 100) + '%'; b.appendChild(i); return b; }
+function fileState(m, f){
+  // What a file needs from the user: nothing (on this device), wait (coming), or a click.
+  if (m.have) return 'have';
+  var x = xferOf(f);
+  if (x && x.state == 'going') return 'going';
+  if (x && x.state != 'done') return 'failed';
+  return m.me ? 'gone' : 'get';
+}
+function mediaBlock(m, f){
+  var box = fitBox(f), st = fileState(m, f);
+  var ph = el('button', 'ph' + (st == 'have' ? '' : ' wait'));
+  ph.type = 'button';
+  ph.style.width = box.w + 'px'; ph.style.height = box.h + 'px';
+  ph.dataset.fid = f.fid;
+  if (st == 'have') {
+    if (f.kind == 'photo') { var img = el('img'); img.loading = 'lazy'; img.alt = f.name; img.src = mediaUrl(f.fid); ph.appendChild(img); }
+    else { var v = el('video'); v.preload = 'metadata'; v.muted = true; v.src = mediaUrl(f.fid) + '#t=0.1'; ph.appendChild(v); ph.insertAdjacentHTML('beforeend', '<span class="pl"><span>' + ico('play') + '</span></span>'); }
+    if (f.kind == 'video' && f.dur) ph.appendChild(el('span', 'sz', dur(f.dur)));
+    ph.title = 'Open ' + f.name;
+    ph.addEventListener('click', function(e){ e.stopPropagation(); viewer(m); });
+  }
+  else {
+    ph.appendChild(el('span', 'sz', human(f.size) + (f.kind == 'video' && f.dur ? ' · ' + dur(f.dur) : '')));
+    if (st == 'going') { var x = xferOf(f); ph.appendChild(progressBar(x.total ? x.done / x.total : 0)); ph.title = 'Downloading…'; }
+    else if (st == 'gone') { ph.title = 'The file is no longer on this device'; ph.style.cursor = 'default'; }
+    else {
+      ph.insertAdjacentHTML('beforeend', '<span class="pl get"><span>' + ico('dl') + '</span></span>');
+      ph.title = st == 'failed' ? 'The download failed: ' + xferOf(f).state + '. Click to try again.' : 'Download ' + human(f.size);
+      ph.addEventListener('click', function(e){ e.stopPropagation(); fetchFile(m); });
+    }
+  }
+  return ph;
+}
+function fileBlock(m, f){
+  var st = fileState(m, f), row = el('div', 'file');
+  var ic = el('button', 'fic');
+  ic.type = 'button';
+  ic.style.setProperty('--fc', 'var(' + (EXT_HUE[extOf(f.name)] || '--f-css') + ')');
+  ic.textContent = extOf(f.name).slice(0, 4);
+  var dl = el('span', 'dl' + (st == 'get' || st == 'failed' ? ' on' : ''));
+  dl.innerHTML = ico('dl');
+  ic.appendChild(dl);
+  ic.title = st == 'have' ? 'Save ' + f.name : st == 'get' || st == 'failed' ? 'Download ' + human(f.size) : '';
+  ic.addEventListener('click', function(e){ e.stopPropagation(); if (st == 'have') saveFile(f); else if (st == 'get' || st == 'failed') fetchFile(m); });
+  row.appendChild(ic);
+  var mid = el('div', 'fmid');
+  mid.appendChild(el('div', 'fn', f.name));
+  var fs = el('div', 'fs');
+  fs.dataset.fid = f.fid;
+  if (st == 'going') { var x = xferOf(f); fs.textContent = human(x.done) + ' of ' + human(f.size); mid.appendChild(fs); mid.appendChild(progressBar(x.total ? x.done / x.total : 0)); }
+  else {
+    fs.appendChild(document.createTextNode(human(f.size) + ' · '));
+    if (st == 'have') { var ok = el('span', 'ok', m.me ? 'sent' : 'saved'); fs.appendChild(ok); }
+    else if (st == 'gone') fs.appendChild(el('span', '', 'no longer on this device'));
+    else if (st == 'failed') { fs.appendChild(el('span', 'bad', 'download failed · ')); var r = el('button', '', 'try again'); r.type = 'button'; r.addEventListener('click', function(e){ e.stopPropagation(); fetchFile(m); }); fs.appendChild(r); }
+    else { var g = el('button', '', 'download'); g.type = 'button'; g.addEventListener('click', function(e){ e.stopPropagation(); fetchFile(m); }); fs.appendChild(g); }
+    mid.appendChild(fs);
+  }
+  row.appendChild(mid);
+  return row;
+}
+function saveFile(f){ var a = el('a'); a.href = mediaUrl(f.fid, true); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
+function fetchFile(m){
+  var f = m.file;
+  S.xfer[f.fid] = { done: 0, total: f.size, state: 'going' };
+  renderThread();
+  send_fetch(S.peer, m.id, function(r){ if (!r || r.status != 'ok') { S.xfer[f.fid] = { done: 0, total: f.size, state: (r && r.msg) || 'not sent' }; renderThread(); } else pollXfer(); });
+}
+var xferTimer = null;
+function pollXfer(){
+  if (xferTimer) return;
+  xferTimer = setTimeout(function(){
+    xferTimer = null;
+    send_transfers(function(r){
+      if (!r || r.status != 'ok' || !Array.isArray(r.data)) return;
+      var busy = false, finished = false;
+      r.data.forEach(function(t){
+        if (t.peer != S.peer) return;
+        var was = S.xfer[t.fid];
+        S.xfer[t.fid] = { done: t.done, total: t.total, state: t.state };
+        if (t.state == 'going') busy = true;
+        else if (was && was.state == 'going') finished = true;
+      });
+      if (finished) loadThread(); else if (busy) updateBars();
+      if (busy) pollXfer();
+    });
+  }, 600);
+}
+function updateBars(){
+  qa('.thread [data-fid]').forEach(function(n){
+    var x = S.xfer[n.dataset.fid]; if (!x || x.state != 'going') return;
+    var b = n.classList.contains('fs') ? n.parentNode.querySelector('.bar i') : n.querySelector('.bar i');
+    if (b) b.style.width = Math.round((x.total ? x.done / x.total : 0) * 100) + '%';
+    if (n.classList.contains('fs')) n.textContent = human(x.done) + ' of ' + human(x.total);
+  });
+}
+
+// A background the peer suggested (or I did): a card, not a bubble.
+function bgCard(m){
+  var c = current(), name = c ? c.name : '';
+  var card = el('div', 'sys');
+  card.dataset.id = m.id;
+  var sw = el('span', 'sw');
+  if (m.have) sw.style.backgroundImage = 'url("' + mediaUrl(m.file.fid) + '")';
+  card.appendChild(sw);
+  card.appendChild(el('span', '', m.me ? 'You suggested a chat background to ' + name + '.' : name + ' suggested a chat background.'));
+  if (!m.me) {
+    var acts = el('span', 'acts');
+    var use = el('button', 'btn pri', 'Use it'); use.type = 'button';
+    use.disabled = !m.have;
+    use.addEventListener('click', function(){
+      send_bg_photo(S.peer, m.id, 'message', function(r){
+        if (!r || r.status != 'ok') return toast('That background could not be used.');
+        var cc = current(); if (cc) { cc.bg = 'photo'; cc.bgv = Date.now(); } renderHead(); if (!q('.drawer').hidden) renderDrawer();
+        toast('Background set for this chat.');
+      });
+    });
+    var no = el('button', 'btn quiet', 'No thanks'); no.type = 'button';
+    no.addEventListener('click', function(){ send_delete(S.peer, [m.id], false, function(){ loadThread(); }); });
+    acts.appendChild(use); acts.appendChild(no);
+    card.appendChild(acts);
+  }
+  return card;
+}
+
 function msgEl(m){
+  if (m.file && m.file.kind == 'bg') return bgCard(m);
   var b = el('div', 'msg');
   b.dataset.id = m.id;
   b.dataset.me = m.me ? '1' : '';
   if (m.me) b.classList.add('me');
   if (m.me && !m.sent) b.classList.add('pending');
-  var big = !m.reply && !(m.ents && m.ents.length) && bigEmoji(m.text);
+  var f = m.file;
+  var big = !f && !m.reply && !(m.ents && m.ents.length) && bigEmoji(m.text);
   if (big) b.classList.add('big');
+  if (f && (f.kind == 'photo' || f.kind == 'video')) b.classList.add('media');
+  else if (f) b.classList.add('att');
+  if (f && !m.text) b.classList.add('nocap'); else if (f) b.classList.add('cap');
   if (m.reply) b.appendChild(replyQuote(m.reply));
+  if (f) b.appendChild(f.kind == 'photo' || f.kind == 'video' ? mediaBlock(m, f) : fileBlock(m, f));
   var t = el('div', 'txt');
   if (big) t.textContent = m.text.trim(); else renderEnts(t, m.text, m.ents);
   if (S.spoiled[m.id]) qa('.spoiler', t).forEach(function(x){ x.classList.add('open'); });
@@ -351,6 +506,10 @@ function msgEl(m){
     if (rx) foot.appendChild(rx);
     foot.appendChild(meta);
     b.appendChild(foot);
+  }
+  else if (f && !m.text) {
+    b.appendChild(meta);
+    if (rx) b.appendChild(rx);
   }
   else {
     t.appendChild(meta);
@@ -377,6 +536,8 @@ function renderThread(){
     if (d != last) { box.appendChild(el('div', 'day', d)); last = d; }
     box.appendChild(msgEl(m));
   });
+  S.uploads.filter(function(u){ return u.peer == S.peer; }).forEach(function(u){ box.appendChild(uploadEl(u)); });
+  if (S.msgs.some(function(m){ return m.file && !m.have && !m.me; })) pollXfer();
   if (popEl && popEl._mid) {
     var n = q('.thread .msg[data-id="' + CSS.escape(popEl._mid) + '"]');
     if (n) popEl._anchor = popEl._chev ? q('.chev', n) : n; else closePop();
@@ -516,6 +677,8 @@ function openPop(content, at, cls, opts){
   p._chev = !!(at && at.classList && at.classList.contains('chev'));
   if (at && at.classList && at.classList.contains('ib')) at.classList.add('on');
   place(p, at, opts);
+  // content (pictures, fonts) can still grow it: place it again once laid out
+  requestAnimationFrame(function(){ if (popEl == p) place(p, at, opts); });
   return p;
 }
 function place(p, at, opts){
@@ -616,32 +779,133 @@ function insertText(t){
 }
 
 // ---- chat info drawer ----
-function openDrawer(){ q('.drawer').hidden = false; root.classList.add('info'); qa('[data-act=info].ib').forEach(function(b){ b.classList.add('on'); }); renderDrawer(); }
+function openDrawer(){ S.all = null; loadAll(); q('.drawer').hidden = false; root.classList.add('info'); qa('[data-act=info].ib').forEach(function(b){ b.classList.add('on'); }); renderDrawer(); }
 function closeDrawer(){ q('.drawer').hidden = true; root.classList.remove('info'); qa('[data-act=info].ib').forEach(function(b){ b.classList.remove('on'); }); }
 
 var BGS = [['', 'None'], ['dots', 'Dots'], ['dusk', 'Dusk'], ['lake', 'Lake'], ['pine', 'Pine']];
+function bgUrl(c){ return '../peerchat/bg?peer=' + encodeURIComponent(c.id) + '&v=' + (c.bgv || 0); }
+function linksOf(m){
+  var out = [], re = new RegExp(URL_RE.source, 'gi'), x;
+  (m.ents || []).forEach(function(e){ if (e.t == 'link') out.push(e.u); });
+  while ((x = re.exec(m.text || ''))) out.push(x[0]);
+  return out.filter(function(u, i, a){ return a.indexOf(u) == i; });
+}
+function sharedMedia(){
+  var all = (S.all || []).slice().reverse();
+  return {
+    media: all.filter(function(m){ return m.file && (m.file.kind == 'photo' || m.file.kind == 'video'); }),
+    files: all.filter(function(m){ return m.file && m.file.kind == 'file'; }),
+    links: [].concat.apply([], all.map(function(m){ return linksOf(m).map(function(u){ return { u: u, m: m }; }); }))
+  };
+}
 function renderDrawer(){
   var c = current(), d = q('.drawer');
   if (!c) return closeDrawer();
+  var sm = sharedMedia(), keep = q('.db', d) ? q('.db', d).scrollTop : 0;
   d.innerHTML = '<div class="dh"><span>Chat info</span><button class="ib" data-act="info-close" title="Close" aria-label="Close chat info">' + ico('x') + '</button></div>'
     + '<div class="db">'
     + '<div class="prof"><span class="slot"></span><div class="pn">' + esc(c.name) + '</div><div class="ps' + (c.connected ? ' on' : '') + '">' + (c.connected ? 'online' : 'offline') + '</div>'
     + '<div class="pacts">'
     + (S.calls ? '<button class="btn sec" data-act="call">' + ico('phone', 's') + 'Call</button><button class="btn sec" data-act="video">' + ico('video', 's') + 'Video call</button>' : '')
     + '<button class="btn sec" data-act="peers">' + ico('peers', 's') + 'Open in Peers' + ico('ext', 's') + '</button></div></div>'
-    + (c.v == 1 ? '<div class="sec"><div class="seclbl">Older Peerchat</div><div class="help" style="margin:0">' + esc(c.name) + ' has an older Peerchat. They see your messages as plain text, and get edits, deletions and reactions once they update.</div></div>' : '')
+    + (c.v == 1 ? '<div class="sec"><div class="seclbl">Older Peerchat</div><div class="help" style="margin:0">' + esc(c.name) + ' has an older Peerchat. They see your messages as plain text, get a note instead of files, and get edits, deletions and reactions once they update.</div></div>' : '')
+    + '<div class="sec"><div class="seclbl">Shared</div><div class="mtabs">'
+    + [['media', 'Media', sm.media.length], ['files', 'Files', sm.files.length], ['links', 'Links', sm.links.length]].map(function(t){ return '<button type="button" data-mt="' + t[0] + '" class="' + (S.mtab == t[0] ? 'on' : '') + '">' + t[1] + ' <span class="c">' + t[2] + '</span></button>'; }).join('')
+    + '</div><div class="mbody"></div></div>'
     + '<div class="sec"><div class="seclbl">Notifications</div>'
     + '<button class="lnk" data-act="mute"><span>Alerts for this chat</span><span class="v">' + ico(isMuted(c) ? 'belloff' : 'bell', 's') + esc(muteText(c)) + '</span></button>'
     + '<div class="help">Muting stops pop-ups and notifications for this chat. Messages still arrive. <a href="../app/index.html#settings-alerts" target="_blank" rel="noopener">Alerts for all apps</a></div></div>'
     + '<div class="sec"><div class="seclbl">Chat background</div><div class="swatches">'
     + BGS.map(function(b){ return '<button type="button" data-bg="' + b[0] + '" class="' + ((c.bg || '') == b[0] ? 'on' : '') + '" title="' + b[1] + '" aria-label="Background: ' + b[1] + '">' + (b[0] ? '' : 'None') + '</button>'; }).join('')
-    + '</div><div class="help">Only on this device. ' + esc(c.name) + ' sees their own background.</div></div>'
-    + '<div class="sec"><div class="seclbl">Export</div><button class="btn sec" data-act="export">' + ico('export', 's') + 'Export chat as text</button>'
-    + '<div class="help">A .txt file with every message in this chat, saved by your browser.</div></div>'
+    + (c.bg == 'photo' ? '<button type="button" data-bg="photo" class="on" title="Your photo" aria-label="Background: your photo"></button>' : '')
+    + '<button type="button" class="add" data-act="bg-pick" title="Choose a photo" aria-label="Choose a photo">' + ico('plus') + '</button>'
+    + '</div><label class="chk"><input type="checkbox" class="bg-suggest"' + (store('suggestBg') === false ? '' : ' checked') + '> When I choose a photo, suggest it to ' + esc(c.name) + ' too</label>'
+    + '<div class="help">Only on this device. ' + esc(c.name) + ' sees their own background, unless they use the one you suggest.</div></div>'
+    + '<div class="sec"><div class="seclbl">Export</div><div class="exp"><button class="btn sec" data-act="export">' + ico('export', 's') + 'Text only (.txt)</button><button class="btn sec" data-act="export-zip">' + ico('export', 's') + 'With media (.zip)</button></div>'
+    + '<div class="help">Every message in this chat. The .zip also holds every photo, video and file that is on this device.</div></div>'
     + '</div>';
   q('.slot', d).replaceWith(avatar(c, 'lg'));
-  qa('.swatches button', d).forEach(function(b){
-    b.addEventListener('click', function(){ setChat(c.id, { bg: b.dataset.bg }); });
+  var ph = q('[data-bg=photo]', d); if (ph) ph.style.backgroundImage = 'url("' + bgUrl(c) + '")';
+  qa('.swatches button[data-bg]', d).forEach(function(b){
+    b.addEventListener('click', function(){ if (b.dataset.bg != 'photo') setChat(c.id, { bg: b.dataset.bg }); });
+  });
+  q('.bg-suggest', d).addEventListener('change', function(){ store('suggestBg', this.checked); });
+  qa('[data-mt]', d).forEach(function(b){ b.addEventListener('click', function(){ S.mtab = b.dataset.mt; renderDrawer(); }); });
+  renderShared(q('.mbody', d), sm);
+  q('.db', d).scrollTop = keep;
+}
+function renderShared(box, sm){
+  var list = sm[S.mtab] || [];
+  if (S.all == null) { box.appendChild(el('div', 'mempty', 'Loading…')); return; }
+  if (!list.length) { box.appendChild(el('div', 'mempty', { media: 'No photos or videos yet.', files: 'No files yet.', links: 'No links yet.' }[S.mtab])); return; }
+  if (S.mtab == 'media') {
+    var g = el('div', 'mgrid');
+    list.slice(0, 90).forEach(function(m){
+      var b = el('button'); b.type = 'button'; b.title = m.file.name + ' · ' + new Date(m.time).toLocaleString();
+      if (m.have) {
+        if (m.file.kind == 'photo') { var i = el('img'); i.loading = 'lazy'; i.alt = m.file.name; i.src = mediaUrl(m.file.fid); b.appendChild(i); }
+        else { var v = el('video'); v.preload = 'metadata'; v.muted = true; v.src = mediaUrl(m.file.fid) + '#t=0.1'; b.appendChild(v); }
+        b.addEventListener('click', function(){ viewer(m); });
+      }
+      else { b.appendChild(el('span', '', human(m.file.size))); b.addEventListener('click', function(){ jumpTo(m); }); }
+      if (m.file.kind == 'video') b.appendChild(el('span', '', dur(m.file.dur)));
+      g.appendChild(b);
+    });
+    box.appendChild(g);
+  }
+  else {
+    var ml = el('div', 'mlist');
+    list.slice(0, 200).forEach(function(x){
+      var m = x.m || x, it = el('button', 'it'); it.type = 'button';
+      if (S.mtab == 'files') {
+        var ic = el('span', 'fic'); ic.style.setProperty('--fc', 'var(' + (EXT_HUE[extOf(m.file.name)] || '--f-css') + ')'); ic.textContent = extOf(m.file.name).slice(0, 4);
+        it.appendChild(ic);
+        var mid = el('span', 'fmid'); mid.appendChild(el('span', 'fn', m.file.name)); mid.appendChild(el('span', 'fs', human(m.file.size) + ' · ' + stamp(m.time)));
+        it.appendChild(mid);
+        it.addEventListener('click', function(){ if (m.have) saveFile(m.file); else jumpTo(m); });
+      }
+      else {
+        var mid2 = el('span', 'fmid'); var a = el('span', 'lk', x.u); mid2.appendChild(a); mid2.appendChild(el('span', 'fs', (m.me ? 'You' : current().name) + ' · ' + stamp(m.time)));
+        it.appendChild(mid2);
+        it.addEventListener('click', function(){ window.open(x.u, '_blank', 'noopener'); });
+      }
+      ml.appendChild(it);
+    });
+    box.appendChild(ml);
+  }
+}
+function jumpTo(m){ if (window.matchMedia('(max-width: 640px)').matches) closeDrawer(); if (!flash(m.id)) toast('That message is older than the last 500; find it in the export.'); }
+function loadAll(){
+  var p = S.peer; if (!p) return;
+  send_export(p, function(r){ if (S.peer != p || !r || r.status != 'ok' || !Array.isArray(r.data)) return; S.all = r.data; if (!q('.drawer').hidden) renderDrawer(); });
+}
+q('.pick-bg').addEventListener('change', function(){
+  var file = this.files && this.files[0], c = current();
+  if (!file || !c) return;
+  if (file.size > 20 * 1048576) return toast('Pictures for backgrounds are limited to 20 MB.');
+  var suggest = store('suggestBg') !== false, uid = 'bg' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  var fd = new FormData(); fd.append('uid', uid); fd.append('offset', '0'); fd.append('chunk', file, 'chunk');
+  toast('Setting the background…');
+  fetch('../peerchat/upload', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function(r){ return r.json(); }).then(function(r){
+    if (!r || r.status != 'ok') throw new Error((r && r.msg) || 'refused');
+    var done = function(r2){ if (!r2 || r2.status != 'ok') return toast('The background could not be set.'); c.bg = 'photo'; c.bgv = Date.now(); renderHead(); renderDrawer(); toast(suggest ? 'Background set, and suggested to ' + c.name + '.' : 'Background set for this chat.'); };
+    if (!suggest) return send_bg_photo(c.id, uid, 'upload', done);
+    send_attach(c.id, uid, { name: file.name, size: file.size, type: file.type, kind: 'bg' }, '', [], '', function(a){
+      if (!a || a.status != 'ok' || !a.data) return toast('The background could not be sent.');
+      S.msgs.push(a.data); renderThread(); loadChats();
+      send_bg_photo(c.id, a.data.id, 'message', done);
+    });
+  }).catch(function(e){ toast('The background could not be set: ' + e.message); });
+});
+function exportZip(){
+  var c = current(); if (!c) return;
+  toast('Building the export…', 10000);
+  send_export_zip(c.id, -new Date().getTimezoneOffset(), function(r){
+    if (!r || r.status != 'ok' || !r.data) return toast('The chat could not be exported: ' + ((r && r.msg) || 'unknown error'), 5000);
+    var d = new Date(), name = 'Peerchat - ' + c.name.replace(/[\\/:*?"<>|]/g, '_') + ' - ' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.zip';
+    var a = el('a'); a.href = '../peerchat/export_file?peer=' + encodeURIComponent(c.id) + '&name=' + encodeURIComponent(name); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('Exported ' + human(r.data.size) + ' with ' + r.data.files + ' file' + (r.data.files == 1 ? '' : 's') + '.');
   });
 }
 
@@ -721,8 +985,11 @@ root.addEventListener('click', function(e){
   else if (a == 'peers') window.open('../peer/index.html', '_blank');
   else if (a == 'mute') mutePop(b);
   else if (a == 'export') exportChat();
+  else if (a == 'export-zip') exportZip();
+  else if (a == 'bg-pick') { var pb = q('.pick-bg'); pb.value = ''; pb.click(); }
   else if (a == 'emoji') popEl && popEl._anchor == b ? closePop() : emojiPicker(b, insertText);
   else if (a == 'bar-close') closeBar();
+  else if (a == 'attach') popEl && popEl._anchor == b ? closePop() : attachMenu(b);
 });
 
 // ---- composer: a small rich-text box ----
@@ -817,7 +1084,7 @@ function showFmt(mode){
     var inp = el('input');
     if (mode == 'link') { inp.placeholder = 'https://…'; inp.setAttribute('aria-label', 'Link address'); }
     else { inp.type = 'datetime-local'; inp.setAttribute('aria-label', 'Date and time'); var d = new Date(Date.now() + 864e5); d.setMinutes(0, 0, 0); inp.value = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); }
-    var ok = el('button', 'btn main', mode == 'link' ? 'Add link' : 'Add date'); ok.type = 'button';
+    var ok = el('button', 'btn pri', mode == 'link' ? 'Add link' : 'Add date'); ok.type = 'button';
     box.appendChild(inp); box.appendChild(ok); fmtEl.appendChild(box);
     var go = function(){ mode == 'link' ? addLink(inp.value) : addDate(inp.value); };
     ok.addEventListener('mousedown', function(e){ e.preventDefault(); go(); });
@@ -932,7 +1199,7 @@ input.addEventListener('keydown', function(e){
   if (mod && !e.shiftKey && k == 'k') { e.preventDefault(); if (!window.getSelection().isCollapsed) format('link'); return; }
   if (e.key == 'Escape' && S.bar) { e.preventDefault(); e.stopPropagation(); closeBar(); return; }
   if (e.key == 'ArrowUp' && isEmpty() && !S.bar) {
-    var mine = S.msgs.filter(function(m){ return m.me; }).pop();
+    var mine = S.msgs.filter(function(m){ return m.me && !m.file; }).pop();
     if (mine) { e.preventDefault(); startEdit(mine); }
     return;
   }
@@ -1004,6 +1271,145 @@ function replaceMsg(m){
   renderThread();
 }
 
+// ---- sending files: pick, drop or paste; a sheet asks for a caption ----
+function kindOf(file){ return /^image\/(png|jpe?g|gif|webp|avif|bmp)$/i.test(file.type) ? 'photo' : /^video\//.test(file.type) ? 'video' : 'file'; }
+function measure(file, cb){
+  var k = kindOf(file);
+  if (k == 'photo' && window.createImageBitmap) return createImageBitmap(file).then(function(b){ cb({ w: b.width, h: b.height }); b.close && b.close(); }, function(){ cb({}); });
+  if (k == 'video') {
+    var v = document.createElement('video'), u = URL.createObjectURL(file), done = false;
+    var fin = function(o){ if (done) return; done = true; URL.revokeObjectURL(u); cb(o); };
+    v.preload = 'metadata'; v.muted = true;
+    v.onloadedmetadata = function(){ fin({ w: v.videoWidth, h: v.videoHeight, dur: Math.round(v.duration * 1000) || 0 }); };
+    v.onerror = function(){ fin({}); };
+    setTimeout(function(){ fin({}); }, 4000);
+    v.src = u; return;
+  }
+  cb({});
+}
+function sheet(files, at){
+  files = Array.prototype.slice.call(files || []).filter(function(f){ return f.size > 0; });
+  if (!files.length || !S.peer) return;
+  var big = files.filter(function(f){ return f.size > 2 * 1073741824; });
+  if (big.length) { toast(big[0].name + ' is over 2 GB, the limit for one file.', 5000); return; }
+  var p = openPop('<div class="ttl">Send ' + (files.length == 1 ? 'a file' : files.length + ' files') + ' to ' + esc(current().name) + '</div><div class="items"></div>'
+    + '<div class="cap"><input placeholder="Add a caption" aria-label="Caption"></div>'
+    + '<div class="row2"><button class="btn quiet" data-s="no" type="button">Cancel</button><button class="btn pri" data-s="go" type="button">Send</button></div>', at || q('.comp'), 'sheet', { above: true, role: 'dialog' });
+  var items = q('.items', p);
+  files.forEach(function(f){
+    var it = el('div', 'it'), th = el('span', 'th');
+    if (kindOf(f) == 'photo') { var u = URL.createObjectURL(f); th.style.backgroundImage = 'url("' + u + '")'; setTimeout(function(){ URL.revokeObjectURL(u); }, 60000); }
+    else { th.className = 'fic'; th.style.setProperty('--fc', 'var(' + (EXT_HUE[extOf(f.name)] || '--f-css') + ')'); th.textContent = kindOf(f) == 'video' ? '▶' : extOf(f.name).slice(0, 4); }
+    it.appendChild(th);
+    var mid = el('div', 'fmid'); mid.appendChild(el('div', 'fn', f.name)); mid.appendChild(el('div', 'fs', human(f.size))); it.appendChild(mid);
+    items.appendChild(it);
+  });
+  var cap = q('.cap input', p);
+  cap.value = serialize(input).text;
+  var go = function(){ var t = cap.value.trim(); closePop(); if (t && t == serialize(input).text) { input.innerHTML = ''; fit(); } sendFiles(files, t); };
+  q('[data-s=go]', p).addEventListener('click', go);
+  q('[data-s=no]', p).addEventListener('click', closePop);
+  cap.addEventListener('keydown', function(e){ if (e.key == 'Enter') { e.preventDefault(); go(); } if (e.key == 'Escape') { e.stopPropagation(); closePop(); } });
+  setTimeout(function(){ cap.focus(); }, 0);
+}
+function sendFiles(files, caption){
+  var reply = S.bar && S.bar.kind == 'reply' ? S.bar.m.id : '';
+  if (reply) closeBar();
+  files.forEach(function(file, i){
+    var u = { lid: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), peer: S.peer, file: file, name: file.name, size: file.size, done: 0, kind: kindOf(file), caption: i == 0 ? caption : '', reply: i == 0 ? reply : '' };
+    S.uploads.push(u);
+    measure(file, function(meta){ u.meta = meta; upload(u); });
+  });
+  S.jump = true; renderThread();
+}
+function uploadEl(u){
+  var b = el('div', 'msg me att pending' + (u.caption ? ' cap' : ''));
+  b.dataset.lid = u.lid;
+  var row = el('div', 'file');
+  var ic = el('button', 'fic'); ic.type = 'button'; ic.title = 'Cancel'; ic.setAttribute('aria-label', 'Cancel sending ' + u.name);
+  ic.style.setProperty('--fc', 'var(--panel-3)'); ic.innerHTML = '<span class="dl on">' + ico('x') + '</span>';
+  ic.addEventListener('click', function(){ u.cancel = true; S.uploads = S.uploads.filter(function(x){ return x != u; }); renderThread(); });
+  row.appendChild(ic);
+  var mid = el('div', 'fmid');
+  mid.appendChild(el('div', 'fn', u.name));
+  mid.appendChild(el('div', 'fs', u.error ? u.error : human(u.done) + ' of ' + human(u.size)));
+  mid.appendChild(progressBar(u.size ? u.done / u.size : 0));
+  row.appendChild(mid);
+  b.appendChild(row);
+  if (u.caption) { var t = el('div', 'txt'); t.textContent = u.caption; b.appendChild(t); }
+  return b;
+}
+function upBar(u){
+  var n = q('.thread [data-lid="' + u.lid + '"]'); if (!n) return;
+  q('.bar i', n).style.width = Math.round((u.size ? u.done / u.size : 0) * 100) + '%';
+  q('.fs', n).textContent = u.error || human(u.done) + ' of ' + human(u.size);
+}
+var CHUNK = 4 * 1048576;
+function upload(u){
+  var uid = u.lid + 'x';
+  var next = function(off){
+    if (u.cancel) return;
+    if (off >= u.size && u.size > 0) return finish();
+    var fd = new FormData();
+    fd.append('uid', uid); fd.append('offset', String(off));
+    fd.append('chunk', u.file.slice(off, off + CHUNK), 'chunk');
+    fetch('../peerchat/upload', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function(r){ return r.json(); }).then(function(r){
+      if (!r || r.status != 'ok' || !r.data) throw new Error((r && r.msg) || 'upload refused');
+      u.done = r.data.size; upBar(u); next(u.done);
+    }).catch(function(e){ u.error = 'Could not send: ' + e.message; upBar(u); });
+  };
+  var finish = function(){
+    var meta = u.meta || {}, f = { name: u.name, size: u.size, type: u.file.type || 'application/octet-stream', kind: u.kind };
+    ['w', 'h', 'dur'].forEach(function(k){ if (meta[k]) f[k] = meta[k]; });
+    send_attach(u.peer, uid, f, u.caption || '', [], u.reply || '', function(r){
+      if (!r || r.status != 'ok' || !r.data || !r.data.id) { u.error = 'Could not send: ' + ((r && r.msg) || 'refused'); upBar(u); return; }
+      S.uploads = S.uploads.filter(function(x){ return x != u; });
+      if (S.peer == u.peer) { S.msgs.push(r.data); S.jump = true; renderThread(); }
+      loadChats();
+    });
+  };
+  next(0);
+}
+function attachMenu(at){
+  var p = openPop('<button class="mi" data-k="media">' + ico('image') + 'Photo or video</button><button class="mi" data-k="file">' + ico('file') + 'File</button>', at, '', { above: true });
+  qa('[data-k]', p).forEach(function(b){ b.addEventListener('click', function(){ closePop(); var i = q(b.dataset.k == 'media' ? '.pick-media' : '.pick-file'); i.value = ''; i.click(); }); });
+}
+qa('.pick-media, .pick-file').forEach(function(i){ i.addEventListener('change', function(){ sheet(i.files); }); });
+input.addEventListener('paste', function(e){
+  var files = e.clipboardData && e.clipboardData.files;
+  if (files && files.length) { e.preventDefault(); e.stopImmediatePropagation(); sheet(files); }
+}, true);
+(function(){
+  var main = q('.main'), depth = 0, ov = null;
+  var hasFiles = function(e){ return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; };
+  main.addEventListener('dragenter', function(e){ if (!hasFiles(e) || !S.peer) return; depth++; if (!ov) { ov = el('div', 'drop', 'Drop to send to ' + current().name); main.appendChild(ov); } });
+  main.addEventListener('dragover', function(e){ if (hasFiles(e) && S.peer) e.preventDefault(); });
+  main.addEventListener('dragleave', function(e){ if (!hasFiles(e)) return; if (--depth <= 0 && ov) { ov.remove(); ov = null; depth = 0; } });
+  main.addEventListener('drop', function(e){ if (!hasFiles(e)) return; e.preventDefault(); depth = 0; if (ov) { ov.remove(); ov = null; } sheet(e.dataTransfer.files); });
+})();
+
+// ---- viewer: a photo or video, full size ----
+function viewer(m){
+  var f = m.file, c = current();
+  var v = el('div', 'viewer');
+  v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', f.name);
+  v.innerHTML = '<div class="vh"><b></b><span class="when"></span><div class="r"><button class="ib" data-v="dl" title="Save" aria-label="Save">' + ico('dl') + '</button><button class="ib" data-v="x" title="Close (Esc)" aria-label="Close">' + ico('x') + '</button></div></div><div class="vb"></div>';
+  q('b', v).textContent = m.me ? 'You' : c ? c.name : '';
+  q('.when', v).textContent = new Date(m.time).toLocaleString() + ' · ' + f.name;
+  var media;
+  if (f.kind == 'photo') { media = el('img'); media.alt = f.name; }
+  else { media = el('video'); media.controls = true; media.autoplay = true; }
+  media.src = mediaUrl(f.fid);
+  q('.vb', v).appendChild(media);
+  var close = function(){ v.remove(); document.removeEventListener('keydown', key, true); };
+  var key = function(e){ if (e.key == 'Escape') { e.stopPropagation(); close(); } };
+  document.addEventListener('keydown', key, true);
+  q('[data-v=x]', v).addEventListener('click', close);
+  q('[data-v=dl]', v).addEventListener('click', function(){ saveFile(f); });
+  q('.vb', v).addEventListener('click', function(e){ if (e.target == this) close(); });
+  root.appendChild(v);
+}
+
 // ---- message menu: right-click a message, or its ⌄ ----
 var QUICK = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 function myReaction(m){ var x = (m.rx || []).filter(function(x){ return x.me; })[0]; return x ? x.e : ''; }
@@ -1023,8 +1429,9 @@ function msgMenu(m, at, msgBox){
   var p = openPop('<div class="react">' + QUICK.map(function(e){ return '<button type="button" data-e="' + e + '" class="' + (mine == e ? 'mine' : '') + '" title="' + (mine == e ? 'Take your reaction back' : 'React with ' + e) + '">' + e + '</button>'; }).join('')
     + '<button type="button" class="more" data-act-m="more" title="More reactions" aria-label="More reactions">' + ico('chev', 's') + '</button></div>'
     + '<button class="mi" data-act-m="reply">' + ico('reply') + 'Reply</button>'
-    + (m.me ? '<button class="mi" data-act-m="edit">' + ico('edit') + 'Edit</button>' : '')
-    + '<button class="mi" data-act-m="copy">' + ico('copy') + 'Copy text</button>'
+    + (m.me && !m.file ? '<button class="mi" data-act-m="edit">' + ico('edit') + 'Edit</button>' : '')
+    + (m.text ? '<button class="mi" data-act-m="copy">' + ico('copy') + 'Copy text</button>' : '')
+    + (m.file && m.have ? '<button class="mi" data-act-m="save">' + ico('dl') + 'Save file</button><button class="mi" data-act-m="unfile">' + ico('unfile') + 'Delete file from this device</button>' : '')
     + '<div class="hr"></div>'
     + '<button class="mi dng" data-act-m="delete">' + ico('trash') + 'Delete…</button>', at, '', { mid: m.id });
   qa('[data-e]', p).forEach(function(b){ b.addEventListener('click', function(){ react(m, b.dataset.e == mine ? '' : b.dataset.e); }); });
@@ -1036,6 +1443,8 @@ function msgMenu(m, at, msgBox){
       if (a == 'reply') startReply(m);
       else if (a == 'edit') startEdit(m);
       else if (a == 'copy') copyText(m.text);
+      else if (a == 'save') saveFile(m.file);
+      else if (a == 'unfile') send_unfile(S.peer, m.id, function(r){ if (r && r.status == 'ok' && r.data && r.data.id) replaceMsg(r.data); else toast('The file could not be deleted.'); });
       else if (a == 'delete') delMenu(m, at);
     });
   });
@@ -1087,7 +1496,7 @@ document.addEventListener('keydown', function(e){
 function subscribe(){
   if (typeof SOCK == 'undefined' || !SOCK || SOCK.readyState != 1) return setTimeout(subscribe, 500);
   subscribe_event('peerchat', 'MESSAGE', function(d){
-    if (d && d.peer == S.peer) loadThread();
+    if (d && d.peer == S.peer) { loadThread(); if (!q('.drawer').hidden) loadAll(); }
     loadChats();
   });
   subscribe_event('peer', 'UPDATE', loadChats);

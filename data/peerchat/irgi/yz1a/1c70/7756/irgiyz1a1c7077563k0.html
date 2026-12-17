@@ -61,6 +61,10 @@
         <button class="ib" type="button" data-act="bar-close" title="Cancel" aria-label="Cancel"><svg class="i"><use href="#pc-i-x"/></svg></button>
       </div>
       <form class="comp" hidden>
+        <button class="ib" type="button" data-act="attach" title="Attach a photo, video or file" aria-label="Attach"><svg class="i"><use href="#pc-i-clip"/></svg></button>
+        <input type="file" class="pick-media" accept="image/*,video/*" multiple hidden>
+        <input type="file" class="pick-file" multiple hidden>
+        <input type="file" class="pick-bg" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
         <div class="cmp" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Message" data-ph="Message" spellcheck="true"></div>
         <button class="ib" type="button" data-act="emoji" title="Emoji" aria-label="Emoji"><svg class="i"><use href="#pc-i-smile"/></svg></button>
         <button class="send" type="submit" title="Send" aria-label="Send" disabled><svg class="i"><use href="#pc-i-send"/></svg></button>
@@ -103,4 +107,12 @@
   <symbol id="pc-i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
   <symbol id="pc-i-clear" viewBox="0 0 24 24"><path d="M6 5h12M12 5l-3 14M4 20l16-16"/></symbol>
   <symbol id="pc-i-chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+  <symbol id="pc-i-clip" viewBox="0 0 24 24"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l8-8"/></symbol>
+  <symbol id="pc-i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></symbol>
+  <symbol id="pc-i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="pc-i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="pc-i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></symbol>
+  <symbol id="pc-i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></symbol>
+  <symbol id="pc-i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="pc-i-unfile" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9.5 12.5l5 5M14.5 12.5l-5 5"/></symbol>
 </svg>

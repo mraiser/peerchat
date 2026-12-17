@@ -19,9 +19,11 @@ let ents = |row: &mut DataObject| {
 };
 
 if ev.is_empty() {
-  if text.trim().is_empty() || text.len() > MAX_TEXT { panic!("bad message"); }
+  let file = if item.has("file") && item.get_property("file").is_object() { clean_file(&item.get_object("file")) } else { None };
+  if (file.is_none() && text.trim().is_empty()) || text.len() > MAX_TEXT { panic!("bad message"); }
   row.put_string("text", &text);
   ents(&mut row);
+  if let Some(f) = &file { row.put_object("file", f.clone()); }
   let reply = item.try_get_string("reply").unwrap_or_default();
   if !reply.is_empty() && reply.len() <= 64 {
     row.put_string("reply", &reply);
@@ -29,9 +31,16 @@ if ev.is_empty() {
     row.put_boolean("rme", !item.try_get_boolean("rme").unwrap_or(false));
   }
   append(&peer, &row);
-  touch(&peer, &text, now, 1);
+  let label = preview(&row);
+  touch(&peer, &label, now, 1);
   nudge(&peer);
-  alert(&peer, &text);
+  alert(&peer, &label);
+  // Photos, voice and video messages up to 20 MB come down by themselves;
+  // other files wait for a click.
+  if let Some(f) = file {
+    let k = f.get_string("kind");
+    if ["photo", "voice", "round", "bg"].contains(&k.as_str()) && f.get_int("size") <= 20 * 1024 * 1024 { download(&peer, &f.get_string("fid"), f.get_int("size")); }
+  }
   return "OK".to_string();
 }
 
