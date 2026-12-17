@@ -644,6 +644,14 @@ function renderThread(){
   if (atEnd || S.jump) { box.scrollTop = box.scrollHeight; S.jump = false; }
 }
 
+// Touch screens have no hover and no right-click: a tap on a message opens its menu, as in Telegram.
+q('.thread').addEventListener('click', function(e){
+  if (!window.matchMedia('(hover: none)').matches || e.target.closest('a, button, .spoiler, .rx, .rq, video')) return;
+  var b = e.target.closest('.msg');
+  if (!b || String(window.getSelection())) return;
+  var m = find(b.dataset.id, !!b.dataset.me);
+  if (m && !m.sys) msgMenu(m, b, b);
+});
 q('.thread').addEventListener('click', function(e){
   var sp = e.target.closest('.spoiler');
   if (!sp || sp.classList.contains('open')) return;

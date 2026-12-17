@@ -405,6 +405,9 @@
 /* toast */
 .pc .toast { position: absolute; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-radius: 10px; background: var(--panel-3); border: 1px solid var(--line); box-shadow: var(--pop-shadow); font-size: 13px; max-width: calc(100% - 32px); }
 
+/* touch: a tap opens the message menu, so no hover button */
+@media (hover: none) { .pc .msg .chev, .pc .msg::after { display: none; } }
+
 /* narrow: one pane at a time, the list first */
 @media (max-width: 640px) {
   .pc .side { width: 100%; border-right: 0; }
