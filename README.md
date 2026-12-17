@@ -28,68 +28,109 @@ To update: `dev.github.update` with library `peerchat`. To uninstall:
 
 ## Use
 
-- The left pane lists every peer your instance knows, with an online
-  dot, the last message, its time and an unread badge.
-- Pick a peer and type. **Enter** sends, **Shift+Enter** adds a line.
-- A message you send shows a "waiting" mark until the other instance
-  acknowledges it. If the peer is offline or does not have peerchat yet,
-  the message stays pending and is delivered when that peer next
-  connects (or when you next send to it).
+- The left pane lists every peer your instance knows: a sphere with an
+  online dot, the last message, its time and an unread badge. Search all
+  chats at the top (**/** jumps there); filter the results by media,
+  files or links.
+- Pick a peer and type. **Enter** sends, **Shift+Enter** adds a line
+  (⚙ can switch that to **Ctrl+Enter**).
+- Select text in the message box to format it: bold, italic, underline,
+  strikethrough, quote, monospace, spoiler, link, date, or clear it.
+  Telegram's shortcuts work (Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+Shift+X,
+  Ctrl+Shift+M, Ctrl+Shift+P, Ctrl+K, Ctrl+Shift+N).
+- 📎 sends photos, videos and files (up to 2 GB each); you can also drop
+  them on the chat or paste a picture. Hold the mic to record a voice
+  message; click it first to switch to a round video message.
+- Right-click a message (or the button beside it; on a phone, tap it)
+  to react, reply, edit your own, copy, save or delete. Up arrow in an
+  empty box edits your last message; double-click reacts with 👍.
+- The chat bar has search in this chat, chat info, and call buttons
+  when the Calls app is installed (they open Calls in a new tab and
+  ring).
+- Chat info: shared media, files and links; mute this chat; a
+  background (presets or your own photo, which you can suggest to the
+  other side); disappearing messages; export as text or as a zip with
+  media; clear the history.
+- A message you send shows a clock until the other instance
+  acknowledges it, then a tick. If the peer is offline or does not have
+  peerchat yet, the message stays pending and is delivered when that
+  peer next connects (or when you next send to it).
 - On a narrow screen the app shows one pane at a time.
 
-
-## Alerts
-
-On a Newbound with Alerts (mraiser/newbound#76), a new message pops up on
-any open Newbound page, or as a system notification when Newbound is in the
-background: the sender's name, the message, and a link straight to the chat
-(`/peerchat/index.html#<peer id>`). Not for the chat you're looking at: an
-open chat claims its alert. Settings → Alerts → **New messages** turns it
-off. The kind is declared in `data/peerchat/_ASSETS/alerts.json`. An older
-Newbound: nothing changes.
 ## Who can message you
 
-The `receive` command is open to peers in the `admin` or `peerchat`
-security group. To let a non-admin peer chat with you, add `peerchat`
-to that peer's groups in the Security app. The sender of a message is
-always the authenticated peer connection it arrived on, never a field
-in the message.
+The peer-facing commands (`receive`, `inbox`, `pull`, `version`) are
+open to peers in the `admin` or `peerchat` security group. To let a
+non-admin peer chat with you, add `peerchat` to that peer's groups in
+the Security app. The sender of a message is always the authenticated
+peer connection it arrived on, never a field in the message.
 
 ## Where your messages live
 
 Nothing conversational is stored in this repository or in the library.
 
 - Each conversation is an append-only file,
-  `runtime/peerchat/chats/<peer-uuid>.jsonl`: message rows
-  `{id, me, text, time}` and receipt rows `{ack, time}`.
-- Unread counts and last-message previews are one record,
-  `peerchat_state`, in the runtime library.
+  `runtime/peerchat/chats/<peer-uuid>.jsonl`: message rows, event rows
+  (edit, delete, reaction, timer, clear) and receipt rows `{ack, time}`.
+- Files are in `runtime/peerchat/media/<peer-uuid>/`, backgrounds in
+  `runtime/peerchat/bg/`, the last zip export in
+  `runtime/peerchat/exports/`.
+- Unread counts, last-message previews and this device's settings per
+  chat (mute, background, timer) are one record, `peerchat_state`, in
+  the runtime library.
 
-Messages are plain text on disk on both instances; back up or delete
-the `chats` directory as you would any other private file.
+Messages and files are plain on disk on both instances; back up or
+delete the `runtime/peerchat` directory as you would any other private
+file.
 
 ## How it works
 
-One control, `peerchat.peerchat`, with five commands:
+One control, `peerchat.peerchat`.
+
+**Messages.** `post` stores a message as pending and returns at once;
+`deliver` (in `flush`) sends it in the background. A peer with
+version 2 (it answers `version`) gets it through `inbox`, with
+formatting, replies, edits, deletions, reactions and files. An older
+peer gets plain text through `receive`, a note instead of a file, and
+the events wait until it updates, without holding up messages. Both
+sides fire a `peerchat` `MESSAGE` event so an open page updates without
+polling. Formatting is a list of entities over the text, cleaned on
+arrival, so a peer can never send markup.
+
+**Files.** A message only describes a file `{fid, name, size, type,
+kind}`. The receiving side pulls the bytes with the sender's `pull`,
+which opens a peer stream (`peer.service.new_stream`) and writes the
+file in 16000-byte pieces, apart from the text queue, so text never
+waits for a file. Photos, voice and video messages up to 20 MB come
+down by themselves; other files when you click.
 
 | Command | What it does |
 | --- | --- |
-| `chats` | The chat list: every known peer with last message, time and unread count. |
-| `history` | One conversation, oldest first (the latest 500 messages); marks it read. |
-| `send` | Stores the message as pending, returns at once, delivers in the background. |
-| `receive` | The door other peers call. Creates the conversation on first contact and stores each message id once, so a retried delivery is acknowledged, not duplicated. |
-| `flush` | Delivers pending messages to one peer, oldest first, stopping at the first failure. Fired by the peer `CONNECT` event and by `send`. |
-
-Delivery is a `peer.service.exec` call to the other instance's
-`receive`; its `OK` is recorded as the receipt. Both sides fire a
-`peerchat` `MESSAGE` event so an open page updates without polling.
+| `chats` | The chat list: every known peer with last message, time, unread count, version and this device's settings. |
+| `history` | One conversation, oldest first (the latest 500), folded; marks it read. |
+| `post`, `send` | Send a message (with formatting and a reply) / plain text. |
+| `edit`, `delete`, `react` | Edit your own message; delete for you or also ask the peer; one reaction per person. |
+| `upload`, `attach` | The page's file upload in chunks; turn it into a message. |
+| `fetch`, `transfers`, `media`, `unfile` | Download a file from the peer; progress; serve a file to the page; delete a file from this device. |
+| `search` | Every chat on this device, text and file names. |
+| `export`, `export_zip`, `export_file` | Every message for a text export; a zip with media; download it. |
+| `chat_settings`, `bg_photo`, `bg` | Mute and background per chat (this device only); a photo background. |
+| `set_ttl`, `sweep`, `clear` | Disappearing messages (both devices); remove expired ones every 5 minutes; clear a chat. |
+| `inbox`, `receive`, `pull`, `version` | The doors other peers call (version 2, version 1, files, version check). |
+| `flush` | Delivers pending rows to one peer; fired by the peer `CONNECT` event and by sending. |
 
 ## Limits
 
-- Text only, one-to-one. No groups, attachments, edits or deletes.
-- Message text is 1 to 16000 bytes.
+- One-to-one. No groups yet, so no polls.
+- Message text is 1 to 16000 bytes; a file up to 2 GB; a zip export up
+  to 4 GB.
+- "Delete for everyone", disappearing messages and clearing the other
+  side are requests the other Peerchat honours. Nothing can undo a copy
+  or screenshot already made.
+- Recording voice and video messages needs a secure page (https, or the
+  device itself); plain http over the network cannot record.
+- Media is served without range requests, so long videos cannot be
+  scrubbed before they have loaded.
 - Delivery waits on the other instance's answer without a timeout, so a
   peer that hangs holds up later messages to that same peer until it
   answers or reconnects.
-- A message sent at the exact moment a delivery run to the same peer is
-  finishing can stay pending until the next send or reconnect.
