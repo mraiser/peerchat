@@ -18,6 +18,15 @@
 .pc svg.i.s { width: 14px; height: 14px; }
 .pc svg.i.xl { width: 40px; height: 40px; stroke-width: 1.2; }
 
+/* a person's colour: avatar circle and name (X.7), picked by hue() in the js */
+.pc .a1 { --av: var(--avatar-1); --av-text: var(--avatar-1-text); }
+.pc .a2 { --av: var(--avatar-2); --av-text: var(--avatar-2-text); }
+.pc .a3 { --av: var(--avatar-3); --av-text: var(--avatar-3-text); }
+.pc .a4 { --av: var(--avatar-4); --av-text: var(--avatar-4-text); }
+.pc .a5 { --av: var(--avatar-5); --av-text: var(--avatar-5-text); }
+.pc .a6 { --av: var(--avatar-6); --av-text: var(--avatar-6-text); }
+.pc .a7 { --av: var(--avatar-7); --av-text: var(--avatar-7-text); }
+.pc .a8 { --av: var(--avatar-8); --av-text: var(--avatar-8-text); }
 /* text over pictures and video sits on glass (X.14) */
 .pc .glass { background: var(--glass); border: 1px solid var(--glass-edge); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: var(--text); }
 @supports not (backdrop-filter: blur(1px)) { .pc .glass { background: var(--panel); } }
@@ -78,13 +87,12 @@
 .pc .hit .time { font-family: var(--mono); font-size: 11px; color: var(--text-dim); align-self: start; line-height: 20px; }
 .pc .noresult { padding: 24px 16px; text-align: center; color: var(--text-dim); font-size: 13px; }
 
-/* sphere avatar: a nod to Peers */
-.pc .av { position: relative; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 13px; font-weight: 600; color: rgba(0, 0, 0, .72);
-  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .75), rgba(255, 255, 255, 0) 42%), var(--hue, var(--f-css));
-  box-shadow: inset -4px -6px 10px rgba(0, 0, 0, .35); }
+/* avatar: a flat circle in the person's colour; the initial is 40% of its height (X.8) */
+.pc .av { position: relative; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; container-type: size; background: var(--av); color: var(--text); }
+.pc .av .ini { font-size: 40cqh; font-weight: 500; line-height: 1; }
 .pc .av .on { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; background: var(--good); border: 2px solid var(--panel); }
 .pc .av.sm { width: 32px; height: 32px; }
-.pc .av.lg { width: 72px; height: 72px; font-size: 26px; }
+.pc .av.lg { width: 72px; height: 72px; }
 .pc .av.lg .on { width: 16px; height: 16px; border-width: 3px; }
 
 /* chat */
@@ -160,8 +168,10 @@
 .pc .cmp .datechip { cursor: default; }
 
 /* reply quote inside a message / the bar */
-.pc .rq { display: block; border-left: 2px solid var(--hue, var(--f-css)); background: color-mix(in srgb, var(--text) 4%, transparent); border-radius: 0 8px 8px 0; padding: 4px 8px; margin: 0 0 4px; font-size: 13px; line-height: 16px; cursor: pointer; text-align: left; }
-.pc .rq .n { color: var(--hue, var(--f-css)); font-weight: 500; display: block; }
+.pc .rq { display: block; border-left: 2px solid var(--av-text); background: color-mix(in srgb, var(--text) 4%, transparent); border-radius: 0 8px 8px 0; padding: 4px 8px; margin: 0 0 4px; font-size: 13px; line-height: 16px; cursor: pointer; text-align: left; }
+.pc .rq .n { color: var(--av-text); font-weight: 500; display: block; }
+.pc .rq.mode { border-left-color: var(--accent); }
+.pc .rq.mode .n { color: var(--accent); }
 .pc .rq .q { color: var(--text-dim); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360px; }
 .pc .rq.gone .q { font-style: italic; }
 

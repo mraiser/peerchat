@@ -20,20 +20,20 @@ function day(t){
 function stamp(t){ return !t ? '' : day(t) == 'Today' ? clock(t) : day(t) == 'Yesterday' ? 'Yesterday' : new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
 function store(k, v){ try { if (v === undefined) return JSON.parse(localStorage.getItem('peerchat.' + k)); localStorage.setItem('peerchat.' + k, JSON.stringify(v)); } catch (e) { return null; } }
 
-// A peer's sphere colour: one of the facet hues, the same every time for the same peer.
-var HUES = ['--f-css', '--f-3d', '--f-data', '--f-cmd', '--f-html'];
-function hue(id){ var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return 'var(' + HUES[h % HUES.length] + ')'; }
+// A person's colour (DESIGN.md X.7): one of the eight avatar pairs, a hash of
+// their peer id mod 8, so it's the same every time and in every app. Returns
+// the class (a1-a8) that sets --av and --av-text.
+function hue(id){ var h = 0; id = id || ''; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return 'a' + (h % 8 + 1); }
 function avatar(c, cls){
-  var a = el('span', 'av' + (cls ? ' ' + cls : ''));
-  a.style.setProperty('--hue', hue(c.id));
-  a.textContent = (Array.from((c.name || '?').trim())[0] || '?').toUpperCase();
+  var a = el('span', 'av ' + hue(c.id) + (cls ? ' ' + cls : ''));
+  a.appendChild(el('span', 'ini', (Array.from((c.name || '?').trim())[0] || '?').toUpperCase()));
   if (c.connected) a.appendChild(el('span', 'on'));
   a.setAttribute('aria-hidden', 'true');
   return a;
 }
 
 // All state lives here; the DOM only renders it.
-var S = { chats: [], peer: null, msgs: [], hits: null, query: '', calls: false, find: null, spoiled: {}, bar: null, xfer: {}, uploads: [], filter: 'all', all: null, mtab: 'media' };
+var S = { me: null, chats: [], peer: null, msgs: [], hits: null, query: '', calls: false, find: null, spoiled: {}, bar: null, xfer: {}, uploads: [], filter: 'all', all: null, mtab: 'media' };
 function current(){ for (var i in S.chats) if (S.chats[i].id == S.peer) return S.chats[i]; return null; }
 function chatOf(id){ for (var i in S.chats) if (S.chats[i].id == id) return S.chats[i]; return { id: id, name: id.slice(0, 8), connected: false }; }
 function isMuted(c){ return !!c && (c.mute == -1 || c.mute > Date.now()); }
@@ -312,9 +312,8 @@ function find(id, me){ for (var i = 0; i < S.msgs.length; i++) if (S.msgs[i].id 
 function plain(m){ var t = (m.text || '').replace(/\s+/g, ' ').trim(); if (!m.file) return t; var l = { photo: '📷 Photo', video: '🎬 Video', voice: '🎤 Voice message', round: '⏺ Video message', bg: '🖼 Chat background', sticker: '✨ Sticker' }[m.file.kind] || '📄 ' + m.file.name; return t ? l + ' · ' + t : l; }
 function replyQuote(r){
   var t = find(r.id, r.me), c = current();
-  var q = el('button', 'rq' + (t ? '' : ' gone'));
+  var q = el('button', 'rq ' + hue(r.me ? S.me : S.peer) + (t ? '' : ' gone'));
   q.type = 'button';
-  q.style.setProperty('--hue', r.me ? 'var(--accent)' : hue(S.peer));
   q.appendChild(el('span', 'n', r.me ? 'You' : (c ? c.name : '')));
   q.appendChild(el('span', 'q', t ? plain(t) : 'Deleted message'));
   if (t) q.addEventListener('click', function(e){ e.stopPropagation(); flash(t.id); });
@@ -1568,7 +1567,7 @@ function setBar(kind, m){
   bar.hidden = false;
   q('.cbar-ic use').setAttribute('href', '#pc-i-' + (kind == 'edit' ? 'edit' : 'reply'));
   var rq = q('.rq', bar);
-  rq.style.setProperty('--hue', kind == 'edit' || m.me ? 'var(--accent)' : hue(S.peer));
+  rq.className = 'rq ' + (kind == 'edit' ? 'mode' : hue(m.me ? S.me : S.peer));
   q('.n', rq).textContent = kind == 'edit' ? 'Editing' : 'Reply to ' + (m.me ? 'yourself' : (c ? c.name : ''));
   q('.q', rq).textContent = plain(m);
 }
@@ -1972,6 +1971,8 @@ function subscribe(){
 }
 
 me.ready = function(){
+  // this device's peer id: its own colour in reply quotes
+  json('../peer/info', '', function(r){ if (r && r.status == 'ok' && r.data && r.data.uuid) { S.me = r.data.uuid; if (S.peer) renderThread(); } });
   loadChats();
   subscribe();
   checkCalls();
