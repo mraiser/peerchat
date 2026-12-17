@@ -116,9 +116,9 @@
 .pc .hello { margin: auto; color: var(--text-dim); font-size: 13px; }
 .pc .thread.bg .day, .pc .thread.bg .hello { background: var(--glass); border: 1px solid var(--glass-edge); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); padding: 0 8px; border-radius: 999px; }
 .pc .thread.bg-dots { background: radial-gradient(color-mix(in srgb, var(--text) 5%, transparent) 1px, transparent 1px) 0 0/16px 16px, var(--ground); }
-.pc .thread.bg-dusk { background: linear-gradient(170deg, color-mix(in srgb, var(--ground) 55%, transparent), color-mix(in srgb, var(--ground) 80%, transparent)), linear-gradient(170deg, #2b2a4a, #6d4a6e 50%, #e08d6b); } /* design-ok: wallpaper artwork, a picture like a photo */
-.pc .thread.bg-lake { background: linear-gradient(170deg, color-mix(in srgb, var(--ground) 60%, transparent), color-mix(in srgb, var(--ground) 85%, transparent)), linear-gradient(180deg, #89a9c7 0%, #d6c8a8 52%, #4b6a5c 53%, #2d4038 100%); } /* design-ok: wallpaper artwork, a picture like a photo */
-.pc .thread.bg-pine { background: linear-gradient(170deg, color-mix(in srgb, var(--ground) 55%, transparent), color-mix(in srgb, var(--ground) 82%, transparent)), linear-gradient(160deg, #1e3b2b, #3d6b4c 60%, #89a37a); } /* design-ok: wallpaper artwork, a picture like a photo */
+.pc .thread.bg-dusk { background: linear-gradient(170deg, color-mix(in srgb, var(--ground) 55%, transparent), color-mix(in srgb, var(--ground) 80%, transparent)), linear-gradient(170deg, #2b2a4a, #6d4a6e 50%, #e08d6b); } /* design-ok: wallpaper artwork (DESIGN.md X.7) */
+.pc .thread.bg-lake { background: linear-gradient(170deg, color-mix(in srgb, var(--ground) 60%, transparent), color-mix(in srgb, var(--ground) 85%, transparent)), linear-gradient(180deg, #89a9c7 0%, #d6c8a8 52%, #4b6a5c 53%, #2d4038 100%); } /* design-ok: wallpaper artwork (DESIGN.md X.7) */
+.pc .thread.bg-pine { background: linear-gradient(170deg, color-mix(in srgb, var(--ground) 55%, transparent), color-mix(in srgb, var(--ground) 82%, transparent)), linear-gradient(160deg, #1e3b2b, #3d6b4c 60%, #89a37a); } /* design-ok: wallpaper artwork (DESIGN.md X.7) */
 .pc .thread.bg { background-attachment: local, local; }
 .pc .thread.bg-photo { background: linear-gradient(color-mix(in srgb, var(--ground) 55%, transparent), color-mix(in srgb, var(--ground) 75%, transparent)), var(--bgimg) center/cover fixed, var(--ground); }
 
@@ -424,9 +424,9 @@
 .pc .swatches button[data-bg=""] { background: var(--ground); border-color: var(--line); color: var(--text-dim); font-size: 11px; }
 .pc .swatches button[data-bg=""].on { border-color: var(--accent); }
 .pc .swatches button[data-bg=dots] { background: radial-gradient(color-mix(in srgb, var(--text) 12%, transparent) 1px, transparent 1px) 0 0/8px 8px, var(--ground); }
-.pc .swatches button[data-bg=dusk] { background: linear-gradient(170deg, #2b2a4a, #6d4a6e 50%, #e08d6b); }
-.pc .swatches button[data-bg=lake] { background: linear-gradient(180deg, #89a9c7 0%, #d6c8a8 52%, #4b6a5c 53%, #2d4038 100%); }
-.pc .swatches button[data-bg=pine] { background: linear-gradient(160deg, #1e3b2b, #3d6b4c 60%, #89a37a); }
+.pc .swatches button[data-bg=dusk] { background: linear-gradient(170deg, #2b2a4a, #6d4a6e 50%, #e08d6b); } /* design-ok: wallpaper artwork (DESIGN.md X.7) */
+.pc .swatches button[data-bg=lake] { background: linear-gradient(180deg, #89a9c7 0%, #d6c8a8 52%, #4b6a5c 53%, #2d4038 100%); } /* design-ok: wallpaper artwork (DESIGN.md X.7) */
+.pc .swatches button[data-bg=pine] { background: linear-gradient(160deg, #1e3b2b, #3d6b4c 60%, #89a37a); } /* design-ok: wallpaper artwork (DESIGN.md X.7) */
 
 /* toast */
 .pc .toast { position: absolute; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-radius: 10px; background: var(--panel-3); border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(0,0,0,.6); font-size: 13px; max-width: calc(100% - 32px); }
