@@ -432,17 +432,15 @@
 @media (hover: none) { .pc .msg .chev, .pc .msg::after { display: none; } }
 
 /* narrow: one pane at a time, the list first */
-@media (max-width: 640px) {
+@media (max-width: 759px) {
   .pc .side { width: 100%; border-right: 0; }
   .pc .main, .pc .drawer { display: none; }
   .pc.open .side { display: none; }
   .pc.open .main { display: flex; }
   .pc.open.info .main { display: none; }
   .pc.open.info .drawer { display: flex; width: 100%; box-shadow: none; border-left: 0; }
-  .pc .ch .back { display: grid; }
   .pc .field kbd { display: none; }
   .pc .msg { max-width: 84%; }
   .pc .thread { padding: 12px; }
-  .pc .hd .sep, .pc .hd .crumb { display: none; }
   .pc .emo { width: calc(100% - 16px); }
 }
