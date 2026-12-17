@@ -129,7 +129,7 @@ function tidyQuotes(box){
   });
 }
 
-// One to three emoji and nothing else: shown big, like Telegram.
+// One to three emoji and nothing else: shown big, as a picture (DESIGN.md X.8).
 var EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[‍️⃣\s#*0-9]|[\u{1F3FB}-\u{1F3FF}]|[\u{E0020}-\u{E007F}])+$/u;
 function bigEmoji(text){
   if (!text || text.length > 40 || !EMOJI_ONLY.test(text) || !/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(text)) return false;
@@ -466,7 +466,7 @@ function roundBlock(m, f){
   b.setAttribute('aria-label', st == 'have' ? 'Play video message' : 'Download video message');
   if (st == 'have') { var v = el('video'); v.preload = 'metadata'; v.playsInline = true; v.src = mediaUrl(f.fid) + '#t=0.1'; b.appendChild(v); }
   b.insertAdjacentHTML('beforeend', '<span class="pl' + (st == 'have' ? '' : ' get') + '"><span>' + ico(st == 'have' ? 'play' : 'dl') + '</span></span>'
-    + '<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48.5" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="304.7" stroke-dashoffset="304.7"/></svg>');
+    + '<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48.5" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="304.7" stroke-dashoffset="304.7"/></svg>'); // design-ok: a progress ring, not an icon
   b.addEventListener('click', function(e){
     e.stopPropagation();
     if (st == 'get' || st == 'failed') return fetchFile(m);
@@ -644,7 +644,7 @@ function renderThread(){
   if (atEnd || S.jump) { box.scrollTop = box.scrollHeight; S.jump = false; }
 }
 
-// Touch screens have no hover and no right-click: a tap on a message opens its menu, as in Telegram.
+// Touch screens have no hover and no right-click: a tap on a message opens its menu.
 q('.thread').addEventListener('click', function(e){
   if (!window.matchMedia('(hover: none)').matches || e.target.closest('a, button, .spoiler, .rx, .rq, video')) return;
   var b = e.target.closest('.msg');
@@ -1778,7 +1778,7 @@ function startRec(){
     } catch (e) {}
     if (video) {
       var pv = el('div', 'camprev'), v = el('video'); v.muted = true; v.playsInline = true; v.autoplay = true; v.srcObject = stream; pv.appendChild(v);
-      pv.insertAdjacentHTML('beforeend', '<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48.5" fill="none" stroke="var(--danger)" stroke-width="3" stroke-dasharray="304.7" stroke-dashoffset="304.7"/></svg>');
+      pv.insertAdjacentHTML('beforeend', '<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48.5" fill="none" stroke="var(--danger)" stroke-width="3" stroke-dasharray="304.7" stroke-dashoffset="304.7"/></svg>'); // design-ok: a progress ring, not an icon
       root.appendChild(pv); rec.preview = pv;
     }
     q('.cmp').hidden = true; q('.rec').hidden = false; q('.mic').classList.add('live'); q('.mic').hidden = false;

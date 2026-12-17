@@ -270,7 +270,7 @@
 .pc .play svg { fill: currentColor; stroke: none; }
 .pc .play.get svg { fill: none; stroke: currentColor; }
 .pc .vmeta { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--text-dim); line-height: 16px; }
-.pc .unheard { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.pc .unheard { width: 6px; height: 6px; border-radius: 50%; background: var(--text); }
 .pc .msg.voicem .meta { position: absolute; right: 12px; bottom: 8px; margin: 0; float: none; }
 .pc .msg.voicem .vmeta { margin-right: 64px; } /* design-ok: room for the time label, not a gap */
 .pc .msg.roundm, .pc .msg.me.roundm, .pc .thread.bg .msg.roundm { background: none; border-color: transparent; padding: 0; }
