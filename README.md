@@ -6,6 +6,8 @@ between but the peer network you already have: messages travel over
 Newbound's encrypted peer connections, straight from your instance to
 the other one. There is no server, no account and no relay of its own.
 
+Docs: [user guide](docs/guide.md) · [how it works](docs/how-it-works.md).
+
 ## Install
 
 Both ends of a conversation need peerchat installed.
