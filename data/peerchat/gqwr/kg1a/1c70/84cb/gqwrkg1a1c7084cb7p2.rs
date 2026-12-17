@@ -76,8 +76,13 @@ pub fn touch(peer: &str, text: &str, when: i64, unread: i64) {
     let short: String = text.chars().take(120).collect();
     e.put_string("last", &short);
     e.put_int("time", when);
+    e.put_boolean("last_me", unread == 0);
   }
   st.put_object(peer, e);
+  save_state(st);
+}
+
+fn save_state(st: DataObject) {
   let mut rec = DataObject::new();
   rec.put_string("id", "peerchat_state");
   rec.put_object("data", st);
@@ -86,6 +91,54 @@ pub fn touch(peer: &str, text: &str, when: i64, unread: i64) {
   rec.put_array("readers", DataArray::new());
   rec.put_array("writers", DataArray::new());
   DataStore::new().set_data("runtime", "peerchat_state", rec);
+}
+
+/// This device's own settings for one chat, kept in the same state record:
+/// mute (0 = alerts on, -1 = muted until turned back on, otherwise muted
+/// until that epoch-ms time) and bg (a background preset name, "" = none).
+/// Never sent to the other device.
+pub fn prefs(peer: &str) -> DataObject {
+  let st = state();
+  let e = if st.has(peer) { st.get_object(peer) } else { DataObject::new() };
+  let mut o = DataObject::new();
+  o.put_int("mute", e.try_get_int("mute").unwrap_or(0));
+  o.put_string("bg", &e.try_get_string("bg").unwrap_or_default());
+  o
+}
+
+/// Merge the given settings into one chat's entry. Unknown keys are ignored.
+pub fn set_prefs(peer: &str, s: &DataObject) -> DataObject {
+  {
+    let _g = FILES.lock().unwrap_or_else(|e| e.into_inner());
+    let mut st = state();
+    let mut e = if st.has(peer) { st.get_object(peer) } else { DataObject::new() };
+    if let Ok(m) = s.try_get_int("mute") { e.put_int("mute", if m < -1 { 0 } else { m }); }
+    if let Ok(b) = s.try_get_string("bg") {
+      let ok = b.len() <= 32 && b.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
+      if ok { e.put_string("bg", &b); }
+    }
+    st.put_object(peer, e);
+    save_state(st);
+  }
+  prefs(peer)
+}
+
+/// True while alerts for this chat are muted.
+pub fn muted(peer: &str) -> bool {
+  let m = prefs(peer).get_int("mute");
+  m == -1 || m > time()
+}
+
+/// Every peer that has a conversation file on this device.
+pub fn chat_peers() -> Vec<String> {
+  let mut out = Vec::new();
+  if let Ok(rd) = std::fs::read_dir(path("00000000-0000-0000-0000-000000000000").parent().unwrap()) {
+    for f in rd.flatten() {
+      let n = f.file_name().to_string_lossy().to_string();
+      if let Some(p) = n.strip_suffix(".jsonl") { if valid(p) { out.push(p.to_string()); } }
+    }
+  }
+  out
 }
 
 /// Tell open pages that a conversation changed. The event names the peer only;

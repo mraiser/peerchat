@@ -18,6 +18,7 @@ if !dup {
   // any open page, or a system notification. A page showing this chat claims
   // the tag, so it gets none. An older Newbound has no NOTIFY handler, and the
   // event goes nowhere.
+  if muted(&peer) { return "OK".to_string(); }
   let name = crate::api::peer::peer::peers().objects().into_iter().map(|p| p.object())
     .find(|p| p.try_get_string("id").unwrap_or_default() == peer)
     .and_then(|p| p.try_get_string("name").ok()).unwrap_or(peer.clone());

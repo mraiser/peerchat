@@ -11,6 +11,9 @@ for p in crate::api::peer::peer::peers().objects() {
   o.put_int("unread", e.try_get_int("unread").unwrap_or(0));
   o.put_string("last", &e.try_get_string("last").unwrap_or_default());
   o.put_int("time", e.try_get_int("time").unwrap_or(0));
+  o.put_boolean("last_me", e.try_get_boolean("last_me").unwrap_or(false));
+  o.put_int("mute", e.try_get_int("mute").unwrap_or(0));
+  o.put_string("bg", &e.try_get_string("bg").unwrap_or_default());
   out.push_object(o);
 }
 out
