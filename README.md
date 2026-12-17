@@ -134,3 +134,5 @@ down by themselves; other files when you click.
 - Delivery waits on the other instance's answer without a timeout, so a
   peer that hangs holds up later messages to that same peer until it
   answers or reconnects.
+- A message sent at the exact moment a delivery run to the same peer is
+  finishing can stay pending until the next send or reconnect.
