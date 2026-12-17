@@ -67,7 +67,9 @@
         <input type="file" class="pick-bg" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
         <div class="cmp" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Message" data-ph="Message" spellcheck="true"></div>
         <button class="ib" type="button" data-act="emoji" title="Emoji" aria-label="Emoji"><svg class="i"><use href="#pc-i-smile"/></svg></button>
-        <button class="send" type="submit" title="Send" aria-label="Send" disabled><svg class="i"><use href="#pc-i-send"/></svg></button>
+        <div class="rec" hidden><span class="dot"></span><span class="t">0:00</span><span class="wave"></span><span class="hint">Release to send · Esc cancels</span></div>
+        <button class="send" type="submit" title="Send" aria-label="Send" hidden><svg class="i"><use href="#pc-i-send"/></svg></button>
+        <button class="ib mic" type="button" title="Voice message: hold to record · click to switch to video" aria-label="Record a voice message"><svg class="i"><use href="#pc-i-mic"/></svg></button>
       </form>
     </section>
 
@@ -115,4 +117,6 @@
   <symbol id="pc-i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></symbol>
   <symbol id="pc-i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="pc-i-unfile" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9.5 12.5l5 5M14.5 12.5l-5 5"/></symbol>
+  <symbol id="pc-i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+  <symbol id="pc-i-cam" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></symbol>
 </svg>

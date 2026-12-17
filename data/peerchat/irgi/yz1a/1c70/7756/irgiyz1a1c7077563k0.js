@@ -411,6 +411,79 @@ function fileBlock(m, f){
   row.appendChild(mid);
   return row;
 }
+function waveBars(w, n){
+  var levels = (w || '').split('').map(function(ch){ return (ch.charCodeAt(0) - 97) / 25; });
+  if (!levels.length) for (var i = 0; i < n; i++) levels.push(.25 + .2 * Math.abs(Math.sin(i * 1.7)));
+  var out = [];
+  for (var j = 0; j < n; j++) out.push(levels[Math.floor(j * levels.length / n)] || 0);
+  return out;
+}
+var PLAYING = null;
+function heard(fid, set){ var h = store('heard') || {}; if (set) { h[fid] = 1; var k = Object.keys(h); if (k.length > 500) delete h[k[0]]; store('heard', h); } return !!h[fid]; }
+function voiceBlock(m, f){
+  var st = fileState(m, f), row = el('div', 'voice');
+  var b = el('button', 'play' + (st == 'have' ? '' : ' get'));
+  b.type = 'button';
+  b.innerHTML = ico(st == 'have' ? 'play' : 'dl');
+  b.setAttribute('aria-label', st == 'have' ? 'Play voice message' : 'Download voice message');
+  row.appendChild(b);
+  var mid = el('div', 'fmid');
+  var wave = el('div', 'wave');
+  waveBars(f.wave, 36).forEach(function(v){ var i = el('i'); i.style.height = Math.max(3, Math.round(4 + v * 22)) + 'px'; wave.appendChild(i); });
+  mid.appendChild(wave);
+  var vm = el('div', 'vmeta'); vm.dataset.fid = f.fid;
+  vm.appendChild(el('span', 'd', dur(f.dur)));
+  if (!m.me && st == 'have' && !heard(f.fid)) vm.appendChild(el('span', 'unheard'));
+  if (st == 'going') vm.appendChild(el('span', '', 'downloading…'));
+  if (st == 'failed') vm.appendChild(el('span', 'bad', 'download failed'));
+  mid.appendChild(vm);
+  row.appendChild(mid);
+  b.addEventListener('click', function(e){
+    e.stopPropagation();
+    if (st == 'get' || st == 'failed') return fetchFile(m);
+    if (st != 'have') return;
+    playVoice(m, f, b, wave, vm);
+  });
+  return row;
+}
+function stopPlaying(){ if (PLAYING) { PLAYING.media.pause(); PLAYING.done(); PLAYING = null; } }
+function playVoice(m, f, btn, wave, vm){
+  if (PLAYING && PLAYING.fid == f.fid) return stopPlaying();
+  stopPlaying();
+  var a = new Audio(mediaUrl(f.fid)), bars = qa('i', wave), d = q('.d', vm);
+  var tick = function(){ var p = a.duration ? a.currentTime / a.duration : 0; bars.forEach(function(x, i){ x.classList.toggle('p', i / bars.length < p); }); d.textContent = dur(a.currentTime * 1000) + ' / ' + dur(f.dur); };
+  var done = function(){ btn.innerHTML = ico('play'); bars.forEach(function(x){ x.classList.remove('p'); }); d.textContent = dur(f.dur); };
+  PLAYING = { fid: f.fid, media: a, done: done };
+  a.addEventListener('timeupdate', tick);
+  a.addEventListener('ended', function(){ PLAYING = null; done(); });
+  a.play().then(function(){
+    btn.innerHTML = ico('pause');
+    if (!m.me) { heard(f.fid, true); var u = q('.unheard', vm); if (u) u.remove(); }
+  }, function(){ PLAYING = null; toast('This browser cannot play that recording.'); });
+}
+function roundBlock(m, f){
+  var st = fileState(m, f), b = el('button', 'round');
+  b.type = 'button';
+  b.setAttribute('aria-label', st == 'have' ? 'Play video message' : 'Download video message');
+  if (st == 'have') { var v = el('video'); v.preload = 'metadata'; v.playsInline = true; v.src = mediaUrl(f.fid) + '#t=0.1'; b.appendChild(v); }
+  b.insertAdjacentHTML('beforeend', '<span class="pl' + (st == 'have' ? '' : ' get') + '"><span>' + ico(st == 'have' ? 'play' : 'dl') + '</span></span>'
+    + '<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48.5" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="304.7" stroke-dashoffset="304.7"/></svg>');
+  b.addEventListener('click', function(e){
+    e.stopPropagation();
+    if (st == 'get' || st == 'failed') return fetchFile(m);
+    if (st != 'have') return;
+    var v = q('video', b), ring = q('.ring circle', b);
+    if (PLAYING && PLAYING.fid == f.fid) return stopPlaying();
+    stopPlaying();
+    v.muted = false; v.currentTime = 0;
+    var done = function(){ b.classList.remove('playing'); ring.setAttribute('stroke-dashoffset', '304.7'); };
+    PLAYING = { fid: f.fid, media: v, done: done };
+    v.ontimeupdate = function(){ ring.setAttribute('stroke-dashoffset', String(304.7 * (1 - (v.duration ? v.currentTime / v.duration : 0)))); };
+    v.onended = function(){ PLAYING = null; done(); };
+    v.play().then(function(){ b.classList.add('playing'); if (!m.me) heard(f.fid, true); }, function(){ PLAYING = null; toast('This browser cannot play that recording.'); });
+  });
+  return b;
+}
 function saveFile(f){ var a = el('a'); a.href = mediaUrl(f.fid, true); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
 function fetchFile(m){
   var f = m.file;
@@ -486,10 +559,13 @@ function msgEl(m){
   var big = !f && !m.reply && !(m.ents && m.ents.length) && bigEmoji(m.text);
   if (big) b.classList.add('big');
   if (f && (f.kind == 'photo' || f.kind == 'video')) b.classList.add('media');
+  else if (f && f.kind == 'voice') b.classList.add('att', 'voicem');
+  else if (f && f.kind == 'round') b.classList.add('roundm');
   else if (f) b.classList.add('att');
   if (f && !m.text) b.classList.add('nocap'); else if (f) b.classList.add('cap');
   if (m.reply) b.appendChild(replyQuote(m.reply));
-  if (f) b.appendChild(f.kind == 'photo' || f.kind == 'video' ? mediaBlock(m, f) : fileBlock(m, f));
+  if (f) b.appendChild(f.kind == 'photo' || f.kind == 'video' ? mediaBlock(m, f) : f.kind == 'voice' ? voiceBlock(m, f) : f.kind == 'round' ? roundBlock(m, f) : fileBlock(m, f));
+  if (f && f.kind == 'round') b.appendChild(el('span', 'dur', dur(f.dur)));
   var t = el('div', 'txt');
   if (big) t.textContent = m.text.trim(); else renderEnts(t, m.text, m.ents);
   if (S.spoiled[m.id]) qa('.spoiler', t).forEach(function(x){ x.classList.add('open'); });
@@ -590,6 +666,7 @@ function loadThread(){
 
 function open(id, goto){
   closePop();
+  stopPlaying();
   if (S.peer != id) { closeFind(); closeBar(); S.spoiled = {}; }
   S.peer = id;
   S.msgs = [];
@@ -998,7 +1075,10 @@ try { document.execCommand('styleWithCSS', false, false); } catch (e) {}
 function isEmpty(){ return !input.textContent.trim() && !q('.datechip', input); }
 function fit(){
   if (!input.textContent && !input.querySelector('.datechip, br + *')) { if (input.innerHTML) input.innerHTML = ''; }
-  q('.send').disabled = isEmpty();
+  var empty = isEmpty() && !(S.bar && S.bar.kind == 'edit');
+  q('.send').hidden = empty;
+  q('.mic').hidden = !empty || !!REC;
+  if (!REC) q('.cmp').hidden = false;
 }
 input.addEventListener('input', function(){ fit(); });
 
@@ -1331,7 +1411,7 @@ function uploadEl(u){
   ic.addEventListener('click', function(){ u.cancel = true; S.uploads = S.uploads.filter(function(x){ return x != u; }); renderThread(); });
   row.appendChild(ic);
   var mid = el('div', 'fmid');
-  mid.appendChild(el('div', 'fn', u.name));
+  mid.appendChild(el('div', 'fn', u.label || u.name));
   mid.appendChild(el('div', 'fs', u.error ? u.error : human(u.done) + ' of ' + human(u.size)));
   mid.appendChild(progressBar(u.size ? u.done / u.size : 0));
   row.appendChild(mid);
@@ -1361,6 +1441,7 @@ function upload(u){
   var finish = function(){
     var meta = u.meta || {}, f = { name: u.name, size: u.size, type: u.file.type || 'application/octet-stream', kind: u.kind };
     ['w', 'h', 'dur'].forEach(function(k){ if (meta[k]) f[k] = meta[k]; });
+    if (u.wave) f.wave = u.wave;
     send_attach(u.peer, uid, f, u.caption || '', [], u.reply || '', function(r){
       if (!r || r.status != 'ok' || !r.data || !r.data.id) { u.error = 'Could not send: ' + ((r && r.msg) || 'refused'); upBar(u); return; }
       S.uploads = S.uploads.filter(function(x){ return x != u; });
@@ -1386,6 +1467,122 @@ input.addEventListener('paste', function(e){
   main.addEventListener('dragover', function(e){ if (hasFiles(e) && S.peer) e.preventDefault(); });
   main.addEventListener('dragleave', function(e){ if (!hasFiles(e)) return; if (--depth <= 0 && ov) { ov.remove(); ov = null; depth = 0; } });
   main.addEventListener('drop', function(e){ if (!hasFiles(e)) return; e.preventDefault(); depth = 0; if (ov) { ov.remove(); ov = null; } sheet(e.dataTransfer.files); });
+})();
+
+// ---- voice and video messages: hold the mic to record, click it to switch ----
+var REC = null, micMode = store('micMode') || 'mic';
+function setMicIcon(){
+  var b = q('.mic');
+  q('use', b).setAttribute('href', '#pc-i-' + (micMode == 'mic' ? 'mic' : 'cam'));
+  b.title = micMode == 'mic' ? 'Voice message: hold to record · click to switch to video' : 'Video message: hold to record · click to switch to voice';
+  b.setAttribute('aria-label', micMode == 'mic' ? 'Record a voice message' : 'Record a video message');
+}
+function pickType(video){
+  var c = video ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'] : ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm'];
+  for (var i = 0; i < c.length; i++) if (window.MediaRecorder && MediaRecorder.isTypeSupported(c[i])) return c[i];
+  return '';
+}
+function startRec(){
+  if (REC || !S.peer) return;
+  if (!navigator.mediaDevices || !window.MediaRecorder) {
+    toast(window.isSecureContext ? 'This browser cannot record.' : 'Recording needs a secure page (https or this device itself). Open Peerchat that way to record.', 6000);
+    return;
+  }
+  var video = micMode == 'cam';
+  REC = { video: video, chunks: [], levels: [], t0: 0, cancelled: false, starting: true, peer: S.peer };
+  var rec = REC;
+  navigator.mediaDevices.getUserMedia(video ? { audio: true, video: { width: { ideal: 480 }, height: { ideal: 480 }, facingMode: 'user' } } : { audio: true }).then(function(stream){
+    if (rec.cancelled || REC != rec) { stream.getTracks().forEach(function(t){ t.stop(); }); return; }
+    rec.stream = stream;
+    var type = pickType(video);
+    rec.mr = type ? new MediaRecorder(stream, { mimeType: type }) : new MediaRecorder(stream);
+    rec.type = (rec.mr.mimeType || type || (video ? 'video/webm' : 'audio/webm')).split(';')[0];
+    rec.mr.ondataavailable = function(e){ if (e.data && e.data.size) rec.chunks.push(e.data); };
+    rec.mr.onstop = function(){ finishRec(rec); };
+    rec.mr.start(250);
+    rec.t0 = Date.now();
+    rec.starting = false;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      rec.ac = new AC(); var src = rec.ac.createMediaStreamSource(stream); rec.an = rec.ac.createAnalyser(); rec.an.fftSize = 512; src.connect(rec.an);
+      rec.buf = new Uint8Array(rec.an.fftSize);
+    } catch (e) {}
+    if (video) {
+      var pv = el('div', 'camprev'), v = el('video'); v.muted = true; v.playsInline = true; v.autoplay = true; v.srcObject = stream; pv.appendChild(v);
+      pv.insertAdjacentHTML('beforeend', '<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48.5" fill="none" stroke="var(--danger)" stroke-width="3" stroke-dasharray="304.7" stroke-dashoffset="304.7"/></svg>');
+      root.appendChild(pv); rec.preview = pv;
+    }
+    q('.cmp').hidden = true; q('.rec').hidden = false; q('.mic').classList.add('live'); q('.mic').hidden = false;
+    q('.rec .hint').textContent = rec.held ? 'Release to send · Esc cancels' : 'Click the button to send · Esc cancels';
+    rec.iv = setInterval(function(){ recTick(rec); }, 100);
+  }, function(err){
+    REC = null; fit();
+    toast(err && err.name == 'NotAllowedError' ? 'Peerchat may not use the ' + (video ? 'camera' : 'microphone') + '. Allow it in the browser and try again.' : 'No ' + (video ? 'camera' : 'microphone') + ' could be opened.', 6000);
+  });
+}
+function recTick(rec){
+  var ms = Date.now() - rec.t0;
+  q('.rec .t').textContent = dur(ms);
+  if (rec.an) {
+    rec.an.getByteTimeDomainData(rec.buf);
+    var peak = 0; for (var i = 0; i < rec.buf.length; i++) peak = Math.max(peak, Math.abs(rec.buf[i] - 128));
+    var lv = Math.min(1, peak / 64); rec.levels.push(lv);
+    var w = q('.rec .wave'), bar = el('i'); bar.style.height = Math.max(3, Math.round(4 + lv * 22)) + 'px'; w.appendChild(bar);
+    while (w.children.length > 120) w.removeChild(w.firstChild);
+  }
+  if (rec.preview) q('circle', rec.preview).setAttribute('stroke-dashoffset', String(304.7 * (1 - Math.min(1, ms / 60000))));
+  if (ms >= (rec.video ? 60000 : 15 * 60000)) stopRec(true);
+}
+function stopRec(send){
+  var rec = REC; if (!rec) return;
+  rec.cancelled = !send;
+  if (rec.starting) { REC = null; fit(); return; }
+  if (Date.now() - rec.t0 < 700 && send) { rec.cancelled = true; toast('Hold the button to record.', 2000); }
+  rec.dur = Date.now() - rec.t0;
+  clearInterval(rec.iv);
+  try { rec.mr.state != 'inactive' && rec.mr.stop(); } catch (e) { finishRec(rec); }
+}
+function finishRec(rec){
+  if (rec.done) return; rec.done = true;
+  if (rec.stream) rec.stream.getTracks().forEach(function(t){ t.stop(); });
+  if (rec.ac) try { rec.ac.close(); } catch (e) {}
+  if (rec.preview) rec.preview.remove();
+  if (REC == rec) REC = null;
+  q('.rec').hidden = true; q('.rec .wave').textContent = ''; q('.mic').classList.remove('live');
+  fit();
+  if (rec.cancelled || !rec.chunks.length) return;
+  var blob = new Blob(rec.chunks, { type: rec.type });
+  var ext = /mp4/.test(rec.type) ? (rec.video ? 'mp4' : 'm4a') : /ogg/.test(rec.type) ? 'ogg' : 'webm';
+  var file = new File([blob], (rec.video ? 'video-message.' : 'voice-message.') + ext, { type: rec.type });
+  // levels squeezed to 40 letters a-z: the waveform both sides draw
+  var lv = rec.levels, wave = '';
+  for (var i = 0; i < 40 && lv.length; i++) { var a = Math.floor(i * lv.length / 40), b = Math.max(a + 1, Math.floor((i + 1) * lv.length / 40)), m = 0; for (var j = a; j < b; j++) m = Math.max(m, lv[j] || 0); wave += String.fromCharCode(97 + Math.round(m * 25)); }
+  var u = { lid: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), peer: rec.peer, file: file, name: file.name, label: rec.video ? 'Video message' : 'Voice message', size: file.size, done: 0, kind: rec.video ? 'round' : 'voice', caption: '', reply: S.bar && S.bar.kind == 'reply' ? S.bar.m.id : '', meta: { dur: rec.dur }, wave: wave };
+  if (u.reply) closeBar();
+  S.uploads.push(u); S.jump = true; renderThread();
+  upload(u);
+}
+(function(){
+  var b = q('.mic'), holdTo = null;
+  setMicIcon();
+  var down = function(e){
+    if (e.type == 'keydown' && e.key != ' ' && e.key != 'Enter') return;
+    if (e.type == 'keydown' && e.repeat) return;
+    e.preventDefault();
+    if (REC && !REC.held) { stopRec(true); return; }  // click-to-record: the second click sends
+    holdTo = setTimeout(function(){ holdTo = null; startRec(); if (REC) REC.held = true; }, 250);
+  };
+  var up = function(e){
+    if (e.type == 'keyup' && e.key != ' ' && e.key != 'Enter') return;
+    if (holdTo) { clearTimeout(holdTo); holdTo = null; micMode = micMode == 'mic' ? 'cam' : 'mic'; store('micMode', micMode); setMicIcon(); toast(micMode == 'mic' ? 'Voice messages: hold to record.' : 'Video messages: hold to record.', 1800); return; }
+    if (REC && REC.held) stopRec(true);
+  };
+  b.addEventListener('pointerdown', down);
+  b.addEventListener('keydown', down);
+  document.addEventListener('pointerup', function(e){ if (holdTo || (REC && REC.held)) up(e); });
+  b.addEventListener('keyup', up);
+  b.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  document.addEventListener('keydown', function(e){ if (e.key == 'Escape' && REC) { e.stopPropagation(); stopRec(false); } }, true);
 })();
 
 // ---- viewer: a photo or video, full size ----

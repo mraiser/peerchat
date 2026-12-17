@@ -245,6 +245,41 @@
 .pc .sys > .sw, .pc .sys > .acts { flex: none; min-width: 0; }
 .pc .drop { position: absolute; inset: 8px; z-index: 50; border: 2px dashed var(--accent); border-radius: 12px; background: rgba(23, 26, 30, .85); display: grid; place-items: center; color: var(--text); font-size: 16px; pointer-events: none; }
 
+/* voice and video messages */
+.pc .mic.live { background: var(--danger-tint); color: var(--danger-text); }
+.pc .rec { flex: 1; display: flex; align-items: center; gap: 12px; height: 32px; min-width: 0; }
+.pc .rec .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); animation: pc-blink 1s infinite; flex: none; }
+@keyframes pc-blink { 50% { opacity: .3; } }
+.pc .rec .t { font-family: var(--mono); font-size: 13px; min-width: 44px; }
+.pc .rec .wave { flex: 1; min-width: 0; overflow: hidden; justify-content: flex-end; }
+.pc .rec .hint { color: var(--text-dim); font-size: 13px; white-space: nowrap; }
+.pc .wave { display: flex; align-items: center; gap: 2px; height: 28px; }
+.pc .wave i { width: 3px; flex: none; border-radius: 2px; background: var(--text-faint); }
+.pc .wave i.p { background: var(--text); }
+.pc .voice { display: flex; align-items: center; gap: 12px; min-width: 240px; }
+.pc .play { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--text); color: var(--ground); flex: none; }
+.pc .play:hover { background: #fff; }
+.pc .play svg { fill: currentColor; stroke: none; }
+.pc .play.get svg { fill: none; stroke: currentColor; }
+.pc .vmeta { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--text-dim); line-height: 16px; }
+.pc .unheard { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.pc .msg.voicem .meta { position: absolute; right: 12px; bottom: 8px; margin: 0; float: none; }
+.pc .msg.voicem .vmeta { margin-right: 64px; }
+.pc .msg.roundm, .pc .msg.me.roundm, .pc .thread.bg .msg.roundm { background: none; border-color: transparent; padding: 0; }
+.pc .round { position: relative; width: 200px; height: 200px; border-radius: 50%; overflow: hidden; background: var(--panel-3); display: block; padding: 0; }
+.pc .round video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pc .round .pl { position: absolute; inset: 0; display: grid; place-items: center; }
+.pc .round .pl span { width: 48px; height: 48px; border-radius: 50%; background: rgba(0, 0, 0, .45); display: grid; place-items: center; color: #fff; }
+.pc .round .pl svg { fill: currentColor; stroke: none; }
+.pc .round .pl.get svg { fill: none; stroke: currentColor; }
+.pc .round svg.ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+.pc .round.playing .pl { display: none; }
+.pc .msg.roundm .meta { position: absolute; right: 0; bottom: 4px; margin: 0; float: none; background: var(--panel-2); border-radius: 8px; padding: 0 8px; }
+.pc .msg.roundm .dur { position: absolute; left: 8px; bottom: 4px; font-family: var(--mono); font-size: 11px; background: var(--panel-2); border-radius: 8px; padding: 0 8px; color: var(--text-dim); line-height: 16px; }
+.pc .camprev { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); width: 240px; height: 240px; border-radius: 50%; box-shadow: var(--pop-shadow); overflow: hidden; z-index: 45; background: var(--panel-3); }
+.pc .camprev video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.pc .camprev svg.ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+
 /* send sheet (files picked, before they go) */
 .pc .sheet { width: 380px; padding: 0; }
 .pc .sheet .ttl { padding: 12px 12px 4px; }
