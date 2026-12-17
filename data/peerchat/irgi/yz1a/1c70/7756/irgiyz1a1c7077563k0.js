@@ -1220,7 +1220,7 @@ root.addEventListener('click', function(e){
   else if (a == 'find-close') closeFind();
   else if (a == 'call') call('audio');
   else if (a == 'video') call('video');
-  else if (a == 'peers') window.open('../peer/index.html', '_blank');
+  else if (a == 'peers') window.open('../peer/index.html#peer=' + S.peer, '_blank');
   else if (a == 'mute') mutePop(b);
   else if (a == 'export') exportChat();
   else if (a == 'export-zip') exportZip();
