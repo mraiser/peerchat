@@ -1430,15 +1430,38 @@ function showFmt(mode){
   fmtEl.setAttribute('aria-label', 'Formatting');
   if (mode == 'link' || mode == 'date') {
     var box = el('div', 'fin');
-    var inp = el('input');
-    if (mode == 'link') { inp.placeholder = 'https://…'; inp.setAttribute('aria-label', 'Link address'); }
-    else { inp.type = 'datetime-local'; inp.setAttribute('aria-label', 'Date and time'); var d = new Date(Date.now() + 864e5); d.setMinutes(0, 0, 0); inp.value = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); }
+    var inp = el('input'), tin = null, go;
     var ok = el('button', 'btn pri', mode == 'link' ? 'Add link' : 'Add date'); ok.type = 'button';
-    box.appendChild(inp); box.appendChild(ok); fmtEl.appendChild(box);
-    var go = function(){ mode == 'link' ? addLink(inp.value) : addDate(inp.value); };
+    box.appendChild(inp);
+    if (mode == 'link') {
+      inp.placeholder = 'https://…'; inp.setAttribute('aria-label', 'Link address');
+      go = function(){ addLink(inp.value); };
+    }
+    else {
+      // Two plain fields, no browser date picker (DESIGN.md X.11): the date
+      // takes 2026-12-18, 18 dec, 18.12 or tomorrow; ↑ ↓ step a day or an hour.
+      var when = new Date(Date.now() + 864e5); when.setMinutes(0, 0, 0);
+      inp.className = 'd'; inp.setAttribute('aria-label', 'Date'); inp.autocomplete = 'off';
+      tin = el('input', 't'); tin.setAttribute('aria-label', 'Time'); tin.autocomplete = 'off'; tin.placeholder = '18:00';
+      box.appendChild(tin);
+      var showDay = function(){ inp.value = inp.dataset.shown = when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); inp.classList.remove('bad'); };
+      var showTime = function(){ tin.value = pad2(when.getHours()) + ':' + pad2(when.getMinutes()); tin.classList.remove('bad'); };
+      showDay(); showTime();
+      var read = function(){
+        var d = inp.value == inp.dataset.shown ? when : parseDay(inp.value), t = parseTime(tin.value);
+        inp.classList.toggle('bad', !d); tin.classList.toggle('bad', !t);
+        if (!d || !t) return null;
+        var r = new Date(d.getFullYear(), d.getMonth(), d.getDate(), t[0], t[1]);
+        when = r; return r;
+      };
+      inp.addEventListener('keydown', function(e){ if (e.key != 'ArrowUp' && e.key != 'ArrowDown') return; e.preventDefault(); read(); when.setDate(when.getDate() + (e.key == 'ArrowUp' ? 1 : -1)); showDay(); });
+      tin.addEventListener('keydown', function(e){ if (e.key != 'ArrowUp' && e.key != 'ArrowDown') return; e.preventDefault(); read(); when.setHours(when.getHours() + (e.key == 'ArrowUp' ? 1 : -1)); showDay(); showTime(); });
+      go = function(){ var r = read(); if (r) addDate(r.getFullYear() + '-' + pad2(r.getMonth() + 1) + '-' + pad2(r.getDate()) + 'T' + pad2(r.getHours()) + ':' + pad2(r.getMinutes())); };
+    }
+    box.appendChild(ok); fmtEl.appendChild(box);
     ok.addEventListener('mousedown', function(e){ e.preventDefault(); go(); });
-    inp.addEventListener('keydown', function(e){ if (e.key == 'Enter') { e.preventDefault(); go(); } if (e.key == 'Escape') { e.preventDefault(); e.stopPropagation(); hideFmt(); restoreRange(); } });
-    setTimeout(function(){ inp.focus(); }, 0);
+    [inp, tin].forEach(function(f){ if (f) f.addEventListener('keydown', function(e){ if (e.key == 'Enter') { e.preventDefault(); go(); } if (e.key == 'Escape') { e.preventDefault(); e.stopPropagation(); hideFmt(); restoreRange(); } }); });
+    setTimeout(function(){ inp.focus(); if (tin) inp.select(); }, 0);
   }
   else {
     fmtEl.innerHTML = '<button class="ib" data-f="b" title="Bold (Ctrl+B)"><b>B</b></button>'
@@ -1463,8 +1486,9 @@ function showFmt(mode){
   fmtEl.style.left = x + 'px';
   fmtEl.style.top = Math.max(8, r.top - rr.top - fmtEl.offsetHeight - 8) + 'px';
 }
-document.addEventListener('selectionchange', function(){
-  if (fmtEl && fmtEl.contains(document.activeElement)) return;
+document.addEventListener('selectionchange', function(e){
+  // the bar's own fields (filling the date ones fires this too) aren't the message box
+  if (fmtEl && (fmtEl.contains(document.activeElement) || fmtEl.contains(e.target))) return;
   if (document.activeElement == input) showFmt();
   else if (!fmtEl || !fmtEl.querySelector('input')) hideFmt();
 });
@@ -1519,6 +1543,43 @@ function addLink(u){
   hideFmt();
   if (!u) return restoreRange();
   wrapSel(function(){ var a = el('a'); a.href = u; return a; }, function(n){ return n.tagName == 'A'; });
+}
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+// A typed date: 2026-12-18, 18.12.2026, 18 dec, dec 18 2026, today, tomorrow.
+// Month names in English or the browser's language. No year: the next one to come.
+function parseDay(v){
+  v = (v || '').trim().toLowerCase().replace(/,/g, ' ');
+  var now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var rel = { today: 0, tomorrow: 1, yesterday: -1 }[v];
+  if (rel != null) return new Date(today.getFullYear(), today.getMonth(), today.getDate() + rel);
+  var y, m, d, x;
+  if ((x = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v))) { y = +x[1]; m = +x[2] - 1; d = +x[3]; }
+  else if ((x = /^(\d{1,2})\.(\d{1,2})\.?(\d{2,4})?$/.exec(v))) { d = +x[1]; m = +x[2] - 1; y = x[3] ? +x[3] : null; }
+  else {
+    var words = v.match(/\p{L}+/gu) || [], nums = (v.match(/\d+/g) || []).map(Number);
+    m = -1;
+    words.forEach(function(w){ for (var i = 0; i < 12 && m < 0; i++) MONTHS[i].forEach(function(n){ if (m < 0 && w.length >= 3 && n.indexOf(w.slice(0, 3)) == 0) m = i; }); });
+    nums.forEach(function(n){ if (n > 31) y = n; else if (d == null) d = n; });
+    if (m < 0 || d == null) return null;
+  }
+  if (y != null && y < 100) y += 2000;
+  var r = new Date(y == null ? today.getFullYear() : y, m, d);
+  if (r.getMonth() != m || r.getDate() != d) return null;
+  if (y == null && r < today) r.setFullYear(r.getFullYear() + 1);
+  return r;
+}
+var MONTHS = (function(){
+  var out = [];
+  for (var i = 0; i < 12; i++) out.push([undefined, 'en'].map(function(l){ return new Date(2026, i, 1).toLocaleString(l, { month: 'long' }).toLowerCase(); }));
+  return out;
+})();
+// A typed time: 18, 18:30, 1830, 6pm, 6:30 pm. Returns [hours, minutes].
+function parseTime(v){
+  var x = /^(\d{1,2})(?::?(\d{2}))?\s*([ap])?\.?m?\.?$/.exec((v || '').trim().toLowerCase());
+  if (!x) return null;
+  var h = +x[1], mi = x[2] ? +x[2] : 0;
+  if (x[3]) { if (h < 1 || h > 12) return null; h = h % 12 + (x[3] == 'p' ? 12 : 0); }
+  return h < 24 && mi < 60 ? [h, mi] : null;
 }
 function addDate(v){
   hideFmt();

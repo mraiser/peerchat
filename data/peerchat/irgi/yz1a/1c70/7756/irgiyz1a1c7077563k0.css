@@ -214,6 +214,9 @@
 .pc .fmt .fin { display: flex; gap: 4px; padding: 0 4px; }
 .pc .fmt .fin input { height: 32px; width: 220px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--ground); font-size: 13px; }
 .pc .fmt .fin input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.pc .fmt .fin input.d { width: 160px; }
+.pc .fmt .fin input.t { width: 72px; text-align: center; font-family: var(--mono); }
+.pc .fmt .fin input.bad { outline: 2px solid var(--danger); outline-offset: -1px; }
 
 /* files: photos, videos, documents */
 .pc .msg.media { padding: 4px; }
