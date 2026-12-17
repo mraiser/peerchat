@@ -255,6 +255,7 @@ pub fn preview(m: &DataObject) -> String {
     "voice" => "🎤 Voice message".to_string(),
     "round" => "⏺ Video message".to_string(),
     "bg" => "🖼 Chat background".to_string(),
+    "sticker" => "✨ Sticker".to_string(),
     _ => format!("📄 {}", f.get_string("name")),
   };
   if t.is_empty() { label } else { format!("{} · {}", label, t) }
@@ -281,6 +282,26 @@ pub fn upload_path(uid: &str) -> Option<PathBuf> {
   if !valid_fid(uid) || uid.len() < 8 { return None; }
   Some(runtime_dir().join("tmp").join(format!("{}.part", uid)))
 }
+/// Stickers: this device's own collection, runtime/peerchat/stickers/<sid>,
+/// listed in stickers.json there. Sending one copies it into the chat's media.
+pub const STICKER_TYPES: [&str; 4] = ["image/png", "image/webp", "image/gif", "image/jpeg"];
+pub const MAX_STICKER: i64 = 1024 * 1024;
+pub fn sticker_dir() -> PathBuf { runtime_dir().join("stickers") }
+pub fn sticker_list() -> Vec<DataObject> {
+  let mut out = Vec::new();
+  if let Ok(s) = std::fs::read_to_string(sticker_dir().join("stickers.json")) {
+    if let Ok(a) = std::panic::catch_unwind(|| DataArray::from_string(&s)) { for x in a.objects() { if x.is_object() { out.push(x.object()); } } }
+  }
+  out
+}
+pub fn save_stickers(list: &Vec<DataObject>) {
+  let mut a = DataArray::new();
+  for x in list { a.push_object(x.clone()); }
+  let _ = std::fs::create_dir_all(sticker_dir());
+  let p = sticker_dir().join("stickers.json");
+  let tmp = p.with_extension("json.tmp");
+  if std::fs::write(&tmp, a.to_string()).is_ok() { let _ = std::fs::rename(&tmp, &p); }
+}
 pub fn bg_path(peer: &str) -> Option<PathBuf> {
   if !valid(peer) { return None; }
   Some(runtime_dir().join("bg").join(peer))
@@ -300,7 +321,7 @@ pub fn clean_file(f: &DataObject) -> Option<DataObject> {
   let ty = f.try_get_string("type").unwrap_or_default();
   let ty = if ty.len() <= 100 && ty.chars().all(|c| c.is_ascii_alphanumeric() || "/+-.;= ".contains(c)) && !ty.is_empty() { ty } else { "application/octet-stream".to_string() };
   let kind = f.try_get_string("kind").unwrap_or_default();
-  let kind = if ["photo", "video", "file", "voice", "round", "bg"].contains(&kind.as_str()) { kind } else { "file".to_string() };
+  let kind = if ["photo", "video", "file", "voice", "round", "bg", "sticker"].contains(&kind.as_str()) { kind } else { "file".to_string() };
   let mut o = DataObject::new();
   o.put_string("fid", &fid); o.put_string("name", &name); o.put_int("size", size);
   o.put_string("type", &ty); o.put_string("kind", &kind);
@@ -659,7 +680,8 @@ pub fn deliver(peer: &str) {
           let mut text = m.get_string("text");
           if m.has("file") && m.get_property("file").is_object() {
             let f = m.get_object("file");
-            let note = format!("[{} · {}. Update Peerchat to receive files.]", f.get_string("name"), human_size(f.get_int("size")));
+            let note = if f.get_string("kind") == "sticker" { "[A sticker. Update Peerchat to see it.]".to_string() }
+              else { format!("[{} · {}. Update Peerchat to receive files.]", f.get_string("name"), human_size(f.get_int("size"))) };
             text = if text.is_empty() { note } else { format!("{}\n{}", note, text) };
           }
           let mut p = DataObject::new();

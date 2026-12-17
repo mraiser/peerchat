@@ -41,6 +41,9 @@ To update: `dev.github.update` with library `peerchat`. To uninstall:
 - 📎 sends photos, videos and files (up to 2 GB each); you can also drop
   them on the chat or paste a picture. Hold the mic to record a voice
   message; click it first to switch to a round video message.
+- Stickers: the smiley button has a Stickers tab. Add any picture with
+  +, or "Add to stickers" on a photo or sticker someone sent you; click
+  one to send it. Your stickers live on your device only.
 - Right-click a message (or the button beside it; on a phone, tap it)
   to react, reply, edit your own, copy, save or delete. Up arrow in an
   empty box edits your last message; double-click reacts with 👍.
@@ -73,7 +76,8 @@ Nothing conversational is stored in this repository or in the library.
   `runtime/peerchat/chats/<peer-uuid>.jsonl`: message rows, event rows
   (edit, delete, reaction, timer, clear) and receipt rows `{ack, time}`.
 - Files are in `runtime/peerchat/media/<peer-uuid>/`, backgrounds in
-  `runtime/peerchat/bg/`, the last zip export in
+  `runtime/peerchat/bg/`, your stickers in `runtime/peerchat/stickers/`,
+  the last zip export in
   `runtime/peerchat/exports/`.
 - Unread counts, last-message previews and this device's settings per
   chat (mute, background, timer) are one record, `peerchat_state`, in
@@ -114,6 +118,7 @@ down by themselves; other files when you click.
 | `fetch`, `transfers`, `media`, `unfile` | Download a file from the peer; progress; serve a file to the page; delete a file from this device. |
 | `search` | Every chat on this device, text and file names. |
 | `export`, `export_zip`, `export_file` | Every message for a text export; a zip with media; download it. |
+| `stickers`, `sticker_add`, `sticker_remove`, `sticker`, `send_sticker` | This device's stickers: list, add (from an upload, 1 MB at most), remove, serve, send a copy into a chat. |
 | `chat_settings`, `bg_photo`, `bg` | Mute and background per chat (this device only); a photo background. |
 | `set_ttl`, `sweep`, `clear` | Disappearing messages (both devices); remove expired ones every 5 minutes; clear a chat. |
 | `inbox`, `receive`, `pull`, `version` | The doors other peers call (version 2, version 1, files, version check). |

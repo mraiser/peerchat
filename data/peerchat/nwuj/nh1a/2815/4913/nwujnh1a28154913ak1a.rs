@@ -41,7 +41,7 @@ if ev.is_empty() {
   // other files wait for a click.
   if let Some(f) = file {
     let k = f.get_string("kind");
-    if ["photo", "voice", "round", "bg"].contains(&k.as_str()) && f.get_int("size") <= 20 * 1024 * 1024 { download(&peer, &f.get_string("fid"), f.get_int("size")); }
+    if ["photo", "voice", "round", "bg", "sticker"].contains(&k.as_str()) && f.get_int("size") <= 20 * 1024 * 1024 { download(&peer, &f.get_string("fid"), f.get_int("size")); }
   }
   return "OK".to_string();
 }

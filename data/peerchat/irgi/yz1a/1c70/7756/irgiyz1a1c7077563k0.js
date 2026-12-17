@@ -221,7 +221,7 @@ function renderSearch(list){
       mid.appendChild(el('span', 'name', c.name));
       var snip = el('span', 'snip');
       if (h.me) snip.appendChild(el('span', 'who', 'You: '));
-      if (h.file) snip.appendChild(document.createTextNode({ photo: '📷 ', video: '🎬 ', voice: '🎤 ', round: '⏺ ' }[h.file.kind] || '📄 '));
+      if (h.file) snip.appendChild(document.createTextNode({ photo: '📷 ', video: '🎬 ', voice: '🎤 ', round: '⏺ ', sticker: '✨ ' }[h.file.kind] || '📄 '));
       marked(snip, h.text ? snippet(h.text, k) : h.file ? h.file.name : '', S.query);
       mid.appendChild(snip);
       b.appendChild(mid);
@@ -309,7 +309,7 @@ function renderHead(){
 
 // ---- thread ----
 function find(id, me){ for (var i = 0; i < S.msgs.length; i++) if (S.msgs[i].id == id && (me == null || !!S.msgs[i].me == !!me)) return S.msgs[i]; return null; }
-function plain(m){ var t = (m.text || '').replace(/\s+/g, ' ').trim(); if (!m.file) return t; var l = { photo: '📷 Photo', video: '🎬 Video', voice: '🎤 Voice message', round: '⏺ Video message', bg: '🖼 Chat background' }[m.file.kind] || '📄 ' + m.file.name; return t ? l + ' · ' + t : l; }
+function plain(m){ var t = (m.text || '').replace(/\s+/g, ' ').trim(); if (!m.file) return t; var l = { photo: '📷 Photo', video: '🎬 Video', voice: '🎤 Voice message', round: '⏺ Video message', bg: '🖼 Chat background', sticker: '✨ Sticker' }[m.file.kind] || '📄 ' + m.file.name; return t ? l + ' · ' + t : l; }
 function replyQuote(r){
   var t = find(r.id, r.me), c = current();
   var q = el('button', 'rq' + (t ? '' : ' gone'));
@@ -582,10 +582,11 @@ function msgEl(m){
   if (f && (f.kind == 'photo' || f.kind == 'video')) b.classList.add('media');
   else if (f && f.kind == 'voice') b.classList.add('att', 'voicem');
   else if (f && f.kind == 'round') b.classList.add('roundm');
+  else if (f && f.kind == 'sticker') b.classList.add('big', 'stkmsg');
   else if (f) b.classList.add('att');
   if (f && !m.text) b.classList.add('nocap'); else if (f) b.classList.add('cap');
   if (m.reply) b.appendChild(replyQuote(m.reply));
-  if (f) b.appendChild(f.kind == 'photo' || f.kind == 'video' ? mediaBlock(m, f) : f.kind == 'voice' ? voiceBlock(m, f) : f.kind == 'round' ? roundBlock(m, f) : fileBlock(m, f));
+  if (f) b.appendChild(f.kind == 'photo' || f.kind == 'video' ? mediaBlock(m, f) : f.kind == 'voice' ? voiceBlock(m, f) : f.kind == 'round' ? roundBlock(m, f) : f.kind == 'sticker' ? stickerBlock(m, f) : fileBlock(m, f));
   if (f && f.kind == 'round') b.appendChild(el('span', 'dur', dur(f.dur)));
   var t = el('div', 'txt');
   if (big) t.textContent = m.text.trim(); else renderEnts(t, m.text, m.ents);
@@ -598,8 +599,8 @@ function msgEl(m){
     meta.insertAdjacentHTML('beforeend', m.sent ? '<span class="tick" title="Delivered">' + ico('check', 's') + '</span>' : '<span title="Waiting to be delivered">' + ico('clock', 's') + '</span>');
   }
   var rx = reactions(m);
-  if (big) {
-    b.appendChild(t);
+  if (big || (f && f.kind == 'sticker')) {
+    if (big) b.appendChild(t);
     var foot = el('div', 'foot');
     if (rx) foot.appendChild(rx);
     foot.appendChild(meta);
@@ -838,7 +839,8 @@ function useEmoji(e){ var r = recent().filter(function(x){ return x != e; }); r.
 
 function emojiPicker(at, onPick, o){
   o = o || {};
-  var p = openPop((o.title ? '<div class="ttl">' + esc(o.title) + '</div>' : '') + '<div class="sb"><div class="field">' + ico('search', 's') + '<input placeholder="Search emoji" aria-label="Search emoji"></div></div><div class="grid"><div class="emo-empty empty">Loading…</div></div><div class="catbar"></div>', at, 'emo', { alignRight: !o.title, above: !o.title, role: 'dialog', mid: o.mid });
+  var tabs = o.title ? '' : '<div class="tabs" role="tablist"><button type="button" class="tab on" data-tab="emoji" role="tab">Emoji</button><button type="button" class="tab" data-tab="stickers" role="tab">Stickers</button></div>';
+  var p = openPop((o.title ? '<div class="ttl">' + esc(o.title) + '</div>' : tabs) + '<div class="sb"><div class="field">' + ico('search', 's') + '<input placeholder="Search emoji" aria-label="Search emoji"></div></div><div class="grid"><div class="emo-empty empty">Loading…</div></div><div class="catbar"></div>', at, 'emo', { alignRight: !o.title, above: !o.title, role: 'dialog', mid: o.mid });
   var grid = q('.grid', p), input = q('input', p);
   function draw(k){
     grid.textContent = '';
@@ -873,9 +875,116 @@ function emojiPicker(at, onPick, o){
     draw('');
     place(p, at, { alignRight: !o.title, above: !o.title });
   });
-  input.addEventListener('input', function(){ draw(input.value.trim()); grid.scrollTop = 0; });
+  input.addEventListener('input', function(){ if (p._tab == 'stickers') return; draw(input.value.trim()); grid.scrollTop = 0; });
+  qa('[data-tab]', p).forEach(function(t){
+    t.addEventListener('click', function(){
+      qa('[data-tab]', p).forEach(function(x){ x.classList.toggle('on', x == t); });
+      p._tab = t.dataset.tab; store('pickerTab', p._tab);
+      q('.sb', p).hidden = q('.catbar', p).hidden = p._tab == 'stickers';
+      if (p._tab == 'stickers') stickerGrid(grid); else { input.value = ''; draw(''); }
+    });
+  });
+  if (!o.title && store('pickerTab') == 'stickers') setTimeout(function(){ var t = q('[data-tab=stickers]', p); if (t && popEl == p) t.click(); }, 0);
   input.addEventListener('keydown', function(e){ if (e.key == 'Escape') { e.stopPropagation(); closePop(); if (!o.title) q('.cmp').focus(); } });
   setTimeout(function(){ input.focus(); }, 0);
+}
+
+// ---- stickers: this device's own collection; sending copies one into the chat ----
+var STICKERS = null;
+function stickerUrl(s){ return '../peerchat/sticker?sid=' + encodeURIComponent(s.sid) + '&v=' + s.time; }
+function loadStickers(cb){ send_stickers(function(r){ STICKERS = r && r.status == 'ok' && Array.isArray(r.data) ? r.data : []; cb && cb(); }); }
+function stickerGrid(grid){
+  grid.textContent = '';
+  if (STICKERS == null) { grid.appendChild(el('div', 'empty', 'Loading…')); return loadStickers(function(){ if (grid.isConnected) stickerGrid(grid); }); }
+  var g = el('div', 'stk-g');
+  var add = el('button', 'stk-add'); add.type = 'button'; add.title = 'Add a picture as a sticker'; add.setAttribute('aria-label', 'Add a sticker');
+  add.innerHTML = ico('plus');
+  add.addEventListener('click', function(){ var i = q('.pick-sticker'); i.value = ''; i.click(); });
+  g.appendChild(add);
+  STICKERS.forEach(function(st){
+    var b = el('button', 'stk'); b.type = 'button'; b.title = 'Send this sticker';
+    var img = el('img'); img.alt = 'Sticker'; img.loading = 'lazy'; img.src = stickerUrl(st); b.appendChild(img);
+    b.addEventListener('click', function(){ closePop(); sendSticker(st); });
+    b.addEventListener('contextmenu', function(e){
+      e.preventDefault(); e.stopPropagation();
+      confirmRemove(st, grid);
+    });
+    g.appendChild(b);
+  });
+  grid.appendChild(g);
+  if (!STICKERS.length) grid.appendChild(el('div', 'empty', 'No stickers yet. Add a picture with +, or choose “Add to stickers” on a photo or sticker in a chat. Right-click a sticker to remove it.'));
+}
+function confirmRemove(st, grid){
+  send_sticker_remove(st.sid, function(){ STICKERS = STICKERS.filter(function(x){ return x.sid != st.sid; }); stickerGrid(grid); toast('Sticker removed.', 1600); });
+}
+function sendSticker(st){
+  var p = S.peer; if (!p) return;
+  var reply = S.bar && S.bar.kind == 'reply' ? S.bar.m.id : '';
+  if (reply) closeBar();
+  send_send_sticker(p, st.sid, reply, function(r){
+    if (!r || r.status != 'ok' || !r.data || !r.data.id) return toast('The sticker could not be sent.');
+    if (S.peer == p) { S.msgs.push(r.data); S.jump = true; renderThread(); }
+    loadChats();
+  });
+}
+// A picture becomes a sticker: shrunk to 512 px (WebP where the browser can
+// write it, else PNG); a small GIF stays as it is so it keeps moving.
+function makeSticker(blob){
+  var fail = function(e){ toast('That picture could not be added: ' + (e && e.message || e), 5000); };
+  var save = function(b, w, h){
+    if (b.size > 1048576) return fail('it is over 1 MB even when shrunk');
+    var uid = 'st' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    var fd = new FormData(); fd.append('uid', uid); fd.append('offset', '0'); fd.append('chunk', b, 'chunk');
+    fetch('../peerchat/upload', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function(r){ return r.json(); }).then(function(r){
+      if (!r || r.status != 'ok') throw new Error((r && r.msg) || 'refused');
+      send_sticker_add(uid, b.type, w, h, function(a){
+        if (!a || a.status != 'ok' || !a.data) return fail((a && a.msg) || 'refused');
+        if (STICKERS) STICKERS.unshift(a.data);
+        var g = q('.pop.emo .grid'); if (g && popEl && popEl._tab == 'stickers') stickerGrid(g);
+        toast('Added to your stickers.', 1800);
+      });
+    }).catch(fail);
+  };
+  if (!/^image\//.test(blob.type) || /svg/.test(blob.type)) return fail('stickers are pictures (PNG, WebP, GIF or JPEG)');
+  createImageBitmap(blob).then(function(bm){
+    if (blob.type == 'image/gif' && blob.size <= 1048576) { var w0 = bm.width, h0 = bm.height; bm.close && bm.close(); return save(blob, w0, h0); }
+    var k = Math.min(1, 512 / Math.max(bm.width, bm.height)), w = Math.max(1, Math.round(bm.width * k)), h = Math.max(1, Math.round(bm.height * k));
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(bm, 0, 0, w, h); bm.close && bm.close();
+    c.toBlob(function(b){
+      if (b && b.type == 'image/webp') return save(b, w, h);
+      c.toBlob(function(p){ p ? save(p, w, h) : fail('the browser could not shrink it'); }, 'image/png');
+    }, 'image/webp', 0.9);
+  }, function(){ fail('the browser could not read it'); });
+}
+var lastPick = '';
+q('.pick-sticker').addEventListener('change', function(){
+  var f = this.files && this.files[0]; if (!f) return;
+  // one pick, one sticker, even if the browser reports the change twice
+  var key = f.name + '/' + f.size + '/' + f.lastModified;
+  if (key == lastPick) return;
+  lastPick = key; setTimeout(function(){ lastPick = ''; }, 3000);
+  makeSticker(f);
+});
+function stickerFromMessage(m){
+  fetch(mediaUrl(m.file.fid), { credentials: 'same-origin' }).then(function(r){ if (!r.ok) throw new Error('not on this device'); return r.blob(); })
+    .then(function(b){ makeSticker(b.type ? b : new Blob([b], { type: m.file.type })); }, function(e){ toast('That picture could not be added: ' + e.message); });
+}
+function stickerBlock(m, f){
+  var st = fileState(m, f);
+  var w = Math.round((f.w || 160) * Math.min(1, 160 / Math.max(f.w || 160, f.h || 160))), h = Math.round((f.h || 160) * Math.min(1, 160 / Math.max(f.w || 160, f.h || 160)));
+  var d = el('div', 'stkm');
+  d.style.width = w + 'px'; d.style.height = h + 'px';
+  d.dataset.fid = f.fid;
+  if (st == 'have') { var img = el('img'); img.alt = 'Sticker'; img.src = mediaUrl(f.fid); d.appendChild(img); }
+  else if (st == 'get' || st == 'failed') {
+    var b = el('button', 'ph wait'); b.type = 'button'; b.style.width = w + 'px'; b.style.height = h + 'px';
+    b.innerHTML = '<span class="pl get"><span>' + ico('dl') + '</span></span>';
+    b.title = 'Download the sticker';
+    b.addEventListener('click', function(e){ e.stopPropagation(); fetchFile(m); });
+    d.appendChild(b);
+  }
+  return d;
 }
 
 function insertText(t){
@@ -1206,6 +1315,104 @@ function restoreRange(){
   if (!savedRange) { var r = document.createRange(); r.selectNodeContents(input); r.collapse(false); savedRange = r; }
   var s = window.getSelection(); s.removeAllRanges(); s.addRange(savedRange);
 }
+// ---- stickers: this device's own collection; sending copies one into the chat ----
+var STICKERS = null;
+function stickerUrl(s){ return '../peerchat/sticker?sid=' + encodeURIComponent(s.sid) + '&v=' + s.time; }
+function loadStickers(cb){ send_stickers(function(r){ STICKERS = r && r.status == 'ok' && Array.isArray(r.data) ? r.data : []; cb && cb(); }); }
+function stickerGrid(grid){
+  grid.textContent = '';
+  if (STICKERS == null) { grid.appendChild(el('div', 'empty', 'Loading…')); return loadStickers(function(){ if (grid.isConnected) stickerGrid(grid); }); }
+  var g = el('div', 'stk-g');
+  var add = el('button', 'stk-add'); add.type = 'button'; add.title = 'Add a picture as a sticker'; add.setAttribute('aria-label', 'Add a sticker');
+  add.innerHTML = ico('plus');
+  add.addEventListener('click', function(){ var i = q('.pick-sticker'); i.value = ''; i.click(); });
+  g.appendChild(add);
+  STICKERS.forEach(function(st){
+    var b = el('button', 'stk'); b.type = 'button'; b.title = 'Send this sticker';
+    var img = el('img'); img.alt = 'Sticker'; img.loading = 'lazy'; img.src = stickerUrl(st); b.appendChild(img);
+    b.addEventListener('click', function(){ closePop(); sendSticker(st); });
+    b.addEventListener('contextmenu', function(e){
+      e.preventDefault(); e.stopPropagation();
+      confirmRemove(st, grid);
+    });
+    g.appendChild(b);
+  });
+  grid.appendChild(g);
+  if (!STICKERS.length) grid.appendChild(el('div', 'empty', 'No stickers yet. Add a picture with +, or choose “Add to stickers” on a photo or sticker in a chat. Right-click a sticker to remove it.'));
+}
+function confirmRemove(st, grid){
+  send_sticker_remove(st.sid, function(){ STICKERS = STICKERS.filter(function(x){ return x.sid != st.sid; }); stickerGrid(grid); toast('Sticker removed.', 1600); });
+}
+function sendSticker(st){
+  var p = S.peer; if (!p) return;
+  var reply = S.bar && S.bar.kind == 'reply' ? S.bar.m.id : '';
+  if (reply) closeBar();
+  send_send_sticker(p, st.sid, reply, function(r){
+    if (!r || r.status != 'ok' || !r.data || !r.data.id) return toast('The sticker could not be sent.');
+    if (S.peer == p) { S.msgs.push(r.data); S.jump = true; renderThread(); }
+    loadChats();
+  });
+}
+// A picture becomes a sticker: shrunk to 512 px (WebP where the browser can
+// write it, else PNG); a small GIF stays as it is so it keeps moving.
+function makeSticker(blob){
+  var fail = function(e){ toast('That picture could not be added: ' + (e && e.message || e), 5000); };
+  var save = function(b, w, h){
+    if (b.size > 1048576) return fail('it is over 1 MB even when shrunk');
+    var uid = 'st' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    var fd = new FormData(); fd.append('uid', uid); fd.append('offset', '0'); fd.append('chunk', b, 'chunk');
+    fetch('../peerchat/upload', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function(r){ return r.json(); }).then(function(r){
+      if (!r || r.status != 'ok') throw new Error((r && r.msg) || 'refused');
+      send_sticker_add(uid, b.type, w, h, function(a){
+        if (!a || a.status != 'ok' || !a.data) return fail((a && a.msg) || 'refused');
+        if (STICKERS) STICKERS.unshift(a.data);
+        var g = q('.pop.emo .grid'); if (g && popEl && popEl._tab == 'stickers') stickerGrid(g);
+        toast('Added to your stickers.', 1800);
+      });
+    }).catch(fail);
+  };
+  if (!/^image\//.test(blob.type) || /svg/.test(blob.type)) return fail('stickers are pictures (PNG, WebP, GIF or JPEG)');
+  createImageBitmap(blob).then(function(bm){
+    if (blob.type == 'image/gif' && blob.size <= 1048576) { var w0 = bm.width, h0 = bm.height; bm.close && bm.close(); return save(blob, w0, h0); }
+    var k = Math.min(1, 512 / Math.max(bm.width, bm.height)), w = Math.max(1, Math.round(bm.width * k)), h = Math.max(1, Math.round(bm.height * k));
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(bm, 0, 0, w, h); bm.close && bm.close();
+    c.toBlob(function(b){
+      if (b && b.type == 'image/webp') return save(b, w, h);
+      c.toBlob(function(p){ p ? save(p, w, h) : fail('the browser could not shrink it'); }, 'image/png');
+    }, 'image/webp', 0.9);
+  }, function(){ fail('the browser could not read it'); });
+}
+var lastPick = '';
+q('.pick-sticker').addEventListener('change', function(){
+  var f = this.files && this.files[0]; if (!f) return;
+  // one pick, one sticker, even if the browser reports the change twice
+  var key = f.name + '/' + f.size + '/' + f.lastModified;
+  if (key == lastPick) return;
+  lastPick = key; setTimeout(function(){ lastPick = ''; }, 3000);
+  makeSticker(f);
+});
+function stickerFromMessage(m){
+  fetch(mediaUrl(m.file.fid), { credentials: 'same-origin' }).then(function(r){ if (!r.ok) throw new Error('not on this device'); return r.blob(); })
+    .then(function(b){ makeSticker(b.type ? b : new Blob([b], { type: m.file.type })); }, function(e){ toast('That picture could not be added: ' + e.message); });
+}
+function stickerBlock(m, f){
+  var st = fileState(m, f);
+  var w = Math.round((f.w || 160) * Math.min(1, 160 / Math.max(f.w || 160, f.h || 160))), h = Math.round((f.h || 160) * Math.min(1, 160 / Math.max(f.w || 160, f.h || 160)));
+  var d = el('div', 'stkm');
+  d.style.width = w + 'px'; d.style.height = h + 'px';
+  d.dataset.fid = f.fid;
+  if (st == 'have') { var img = el('img'); img.alt = 'Sticker'; img.src = mediaUrl(f.fid); d.appendChild(img); }
+  else if (st == 'get' || st == 'failed') {
+    var b = el('button', 'ph wait'); b.type = 'button'; b.style.width = w + 'px'; b.style.height = h + 'px';
+    b.innerHTML = '<span class="pl get"><span>' + ico('dl') + '</span></span>';
+    b.title = 'Download the sticker';
+    b.addEventListener('click', function(e){ e.stopPropagation(); fetchFile(m); });
+    d.appendChild(b);
+  }
+  return d;
+}
+
 function insertText(t){ restoreRange(); document.execCommand('insertText', false, t); saveRange(); fit(); }
 input.addEventListener('keyup', saveRange);
 input.addEventListener('mouseup', saveRange);
@@ -1691,6 +1898,7 @@ function msgMenu(m, at, msgBox){
     + '<button class="mi" data-act-m="reply">' + ico('reply') + 'Reply</button>'
     + (m.me && !m.file ? '<button class="mi" data-act-m="edit">' + ico('edit') + 'Edit</button>' : '')
     + (m.text ? '<button class="mi" data-act-m="copy">' + ico('copy') + 'Copy text</button>' : '')
+    + (m.file && m.have && (m.file.kind == 'sticker' || m.file.kind == 'photo') ? '<button class="mi" data-act-m="sticker">' + ico('smile') + 'Add to stickers</button>' : '')
     + (m.file && m.have ? '<button class="mi" data-act-m="save">' + ico('dl') + 'Save file</button><button class="mi" data-act-m="unfile">' + ico('unfile') + 'Delete file from this device</button>' : '')
     + '<div class="hr"></div>'
     + '<button class="mi dng" data-act-m="delete">' + ico('trash') + 'Delete…</button>', at, '', { mid: m.id });
@@ -1704,6 +1912,7 @@ function msgMenu(m, at, msgBox){
       else if (a == 'edit') startEdit(m);
       else if (a == 'copy') copyText(m.text);
       else if (a == 'save') saveFile(m.file);
+      else if (a == 'sticker') stickerFromMessage(m);
       else if (a == 'unfile') send_unfile(S.peer, m.id, function(r){ if (r && r.status == 'ok' && r.data && r.data.id) replaceMsg(r.data); else toast('The file could not be deleted.'); });
       else if (a == 'delete') delMenu(m, at);
     });
