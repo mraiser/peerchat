@@ -14,21 +14,6 @@ if !dup {
   append(&peer, &row);
   touch(&peer, &text, now, 1);
   nudge(&peer);
-  // Newbound's Alerts ("peerchat.message", _ASSETS/alerts.json): a pop-up on
-  // any open page, or a system notification. A page showing this chat claims
-  // the tag, so it gets none. An older Newbound has no NOTIFY handler, and the
-  // event goes nowhere.
-  let name = crate::api::peer::peer::peers().objects().into_iter().map(|p| p.object())
-    .find(|p| p.try_get_string("id").unwrap_or_default() == peer)
-    .and_then(|p| p.try_get_string("name").ok()).unwrap_or(peer.clone());
-  let mut a = DataObject::new();
-  a.put_string("kind", "peerchat.message");
-  a.put_string("title", &name);
-  a.put_string("body", &text);
-  a.put_string("url", &format!("../peerchat/index.html#{}", peer));
-  a.put_string("tag", &format!("peerchat-{}", peer));
-  let mut d = DataObject::new();
-  d.put_object("alert", a);
-  flowlang::appserver::fire_event("app", "NOTIFY", d);
+  alert(&peer, &text);
 }
 "OK".to_string()
