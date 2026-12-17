@@ -36,8 +36,8 @@ To update: `dev.github.update` with library `peerchat`. To uninstall:
   (⚙ can switch that to **Ctrl+Enter**).
 - Select text in the message box to format it: bold, italic, underline,
   strikethrough, quote, monospace, spoiler, link, date, or clear it.
-  Telegram's shortcuts work (Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+Shift+X,
-  Ctrl+Shift+M, Ctrl+Shift+P, Ctrl+K, Ctrl+Shift+N).
+  Shortcuts: Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+Shift+X, Ctrl+Shift+M,
+  Ctrl+Shift+P, Ctrl+K, Ctrl+Shift+N.
 - 📎 sends photos, videos and files (up to 2 GB each); you can also drop
   them on the chat or paste a picture. Hold the mic to record a voice
   message; click it first to switch to a round video message.
@@ -134,8 +134,9 @@ down by themselves; other files when you click.
   or screenshot already made.
 - Recording voice and video messages needs a secure page (https, or the
   device itself); plain http over the network cannot record.
-- Media is served without range requests, so long videos cannot be
-  scrubbed before they have loaded.
+- Jumping ahead in a long video before it has loaded needs a Newbound
+  that answers range requests (mraiser/newbound#91). On an older
+  Newbound the video plays from the start.
 - Delivery waits on the other instance's answer without a timeout, so a
   peer that hangs holds up later messages to that same peer until it
   answers or reconnects.
