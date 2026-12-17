@@ -6,7 +6,10 @@ for p in crate::api::peer::peer::peers().objects() {
   let mut o = DataObject::new();
   o.put_string("id", &id);
   o.put_string("name", &p.try_get_string("name").unwrap_or(id.clone()));
-  o.put_boolean("connected", p.try_get_boolean("connected").unwrap_or(false));
+  let connected = p.try_get_boolean("connected").unwrap_or(false);
+  o.put_boolean("connected", connected);
+  if connected { probe_version(&id); }
+  o.put_int("v", known_version(&id));
   let e = if st.has(&id) { st.get_object(&id) } else { DataObject::new() };
   o.put_int("unread", e.try_get_int("unread").unwrap_or(0));
   o.put_string("last", &e.try_get_string("last").unwrap_or_default());

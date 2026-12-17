@@ -33,7 +33,7 @@ function avatar(c, cls){
 }
 
 // All state lives here; the DOM only renders it.
-var S = { chats: [], peer: null, msgs: [], hits: null, query: '', calls: false, find: null };
+var S = { chats: [], peer: null, msgs: [], hits: null, query: '', calls: false, find: null, spoiled: {}, bar: null };
 function current(){ for (var i in S.chats) if (S.chats[i].id == S.peer) return S.chats[i]; return null; }
 function chatOf(id){ for (var i in S.chats) if (S.chats[i].id == id) return S.chats[i]; return { id: id, name: id.slice(0, 8), connected: false }; }
 function isMuted(c){ return !!c && (c.mute == -1 || c.mute > Date.now()); }
@@ -63,6 +63,70 @@ function marked(box, text, hl){
     at = i + k.length;
   }
   box.appendChild(document.createTextNode(text.slice(at)));
+}
+
+// Formatting (version 2 messages): entities [{t, o, l, u?, d?}] over the
+// text in UTF-16 units. Rendered from text nodes and a fixed set of elements,
+// so nothing a peer sends can become markup.
+var NEST = ['pre', 'code', 'link', 'spoiler', 'date', 'b', 'i', 'u', 's'];
+function fmtDate(d){ return new Date(d).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+function renderEnts(box, text, ents, opts){
+  opts = opts || {};
+  ents = (ents || []).filter(function(e){ return e.o >= 0 && e.l > 0 && e.o + e.l <= text.length; });
+  if (!ents.length) { if (opts.edit) box.appendChild(document.createTextNode(text)); else richText(box, text, opts.hl); return; }
+  var cuts = [0, text.length];
+  ents.forEach(function(e){ cuts.push(e.o, e.o + e.l); });
+  cuts = cuts.filter(function(v, i, a){ return a.indexOf(v) == i; }).sort(function(a, b){ return a - b; });
+  var quote = null, qel = null;
+  for (var k = 0; k + 1 < cuts.length; k++) {
+    var a = cuts[k], b = cuts[k + 1];
+    var on = ents.filter(function(e){ return e.o <= a && e.o + e.l >= b; });
+    var q = on.filter(function(e){ return e.t == 'quote'; })[0] || null;
+    if (q !== quote) { quote = q; qel = q ? box.appendChild(el('blockquote')) : null; }
+    var host = qel || box, seg = text.slice(a, b);
+    // A quote's own leading/trailing line break is the block edge, not text.
+    if (qel && b == q.o + q.l) seg = seg.replace(/\n$/, '');
+    var date = on.filter(function(e){ return e.t == 'date'; })[0];
+    var leaf;
+    if (date) {
+      leaf = el('span', 'datechip');
+      leaf.dataset.d = date.d;
+      leaf.title = new Date(date.d).toString();
+      leaf.innerHTML = ico('cal');
+      leaf.appendChild(document.createTextNode(opts.edit ? text.slice(a, date.o + date.l) : fmtDate(date.d)));
+      if (opts.edit) leaf.contentEditable = 'false';
+      // a date already covers its whole run: skip to its end
+      while (k + 2 < cuts.length && cuts[k + 2] <= date.o + date.l) k++;
+    }
+    else {
+      leaf = document.createDocumentFragment();
+      var linked = on.some(function(e){ return e.t == 'link'; });
+      if (opts.edit || linked) marked(leaf, seg, opts.hl); else richText(leaf, seg, opts.hl);
+    }
+    NEST.slice().reverse().forEach(function(t){
+      var e = on.filter(function(x){ return x.t == t; })[0];
+      if (!e || t == 'date') return;
+      var w;
+      if (t == 'link') { w = el('a'); w.href = e.u; if (!opts.edit) { w.target = '_blank'; w.rel = 'noopener noreferrer'; } }
+      else if (t == 'spoiler') w = el('span', 'spoiler');
+      else w = el(t == 'pre' ? 'pre' : t);
+      w.appendChild(leaf); leaf = w;
+    });
+    host.appendChild(leaf);
+  }
+  tidyQuotes(box);
+}
+// The line breaks around a quote are its block edges: drop them from the text beside it.
+function edgeText(n, last){
+  while (n && n.nodeType == 1 && n.tagName != 'BLOCKQUOTE') n = last ? n.lastChild : n.firstChild;
+  return n && n.nodeType == 3 ? n : null;
+}
+function tidyQuotes(box){
+  qa('blockquote', box).forEach(function(b){
+    var p = edgeText(b.previousSibling, true), n = edgeText(b.nextSibling, false);
+    if (p && /\n$/.test(p.data)) p.data = p.data.slice(0, -1);
+    if (n && /^\n/.test(n.data)) n.data = n.data.slice(1);
+  });
 }
 
 // One to three emoji and nothing else: shown big, like Telegram.
@@ -232,23 +296,73 @@ function renderHead(){
 }
 
 // ---- thread ----
+function find(id, me){ for (var i = 0; i < S.msgs.length; i++) if (S.msgs[i].id == id && (me == null || !!S.msgs[i].me == !!me)) return S.msgs[i]; return null; }
+function plain(m){ return (m.text || '').replace(/\s+/g, ' ').trim(); }
+function replyQuote(r){
+  var t = find(r.id, r.me), c = current();
+  var q = el('button', 'rq' + (t ? '' : ' gone'));
+  q.type = 'button';
+  q.style.setProperty('--hue', r.me ? 'var(--accent)' : hue(S.peer));
+  q.appendChild(el('span', 'n', r.me ? 'You' : (c ? c.name : '')));
+  q.appendChild(el('span', 'q', t ? plain(t) : 'Deleted message'));
+  if (t) q.addEventListener('click', function(e){ e.stopPropagation(); flash(t.id); });
+  return q;
+}
+function reactions(m){
+  var box = el('div', 'rxs'), groups = [];
+  (m.rx || []).forEach(function(x){
+    var g = groups.filter(function(g){ return g.e == x.e; })[0];
+    if (!g) groups.push(g = { e: x.e, n: 0, mine: false });
+    g.n++; if (x.me) g.mine = true;
+  });
+  groups.forEach(function(g){
+    var b = el('button', 'rx' + (g.mine ? ' mine' : ''));
+    b.type = 'button';
+    b.title = g.mine ? 'Take your reaction back' : 'React with ' + g.e;
+    b.appendChild(el('span', 'e', g.e));
+    if (g.n > 1) b.appendChild(el('span', 'c', String(g.n)));
+    b.addEventListener('click', function(e){ e.stopPropagation(); react(m, g.mine ? '' : g.e); });
+    box.appendChild(b);
+  });
+  return groups.length ? box : null;
+}
 function msgEl(m){
   var b = el('div', 'msg');
   b.dataset.id = m.id;
+  b.dataset.me = m.me ? '1' : '';
   if (m.me) b.classList.add('me');
   if (m.me && !m.sent) b.classList.add('pending');
-  var big = bigEmoji(m.text);
+  var big = !m.reply && !(m.ents && m.ents.length) && bigEmoji(m.text);
   if (big) b.classList.add('big');
+  if (m.reply) b.appendChild(replyQuote(m.reply));
   var t = el('div', 'txt');
-  if (big) t.textContent = m.text.trim(); else richText(t, m.text);
+  if (big) t.textContent = m.text.trim(); else renderEnts(t, m.text, m.ents);
+  if (S.spoiled[m.id]) qa('.spoiler', t).forEach(function(x){ x.classList.add('open'); });
   var meta = el('span', 'meta');
+  if (m.edited) meta.appendChild(el('span', 'ed', 'edited'));
   meta.appendChild(el('span', '', clock(m.time)));
   if (m.me) {
     meta.insertAdjacentHTML('beforeend', m.sent ? '<span class="tick" title="Delivered">' + ico('check', 's') + '</span>' : '<span title="Waiting to be delivered">' + ico('clock', 's') + '</span>');
   }
-  if (big) { b.appendChild(t); b.appendChild(meta); }
-  else { t.appendChild(meta); b.appendChild(t); }
-  b.title = new Date(m.time).toLocaleString();
+  var rx = reactions(m);
+  if (big) {
+    b.appendChild(t);
+    var foot = el('div', 'foot');
+    if (rx) foot.appendChild(rx);
+    foot.appendChild(meta);
+    b.appendChild(foot);
+  }
+  else {
+    t.appendChild(meta);
+    b.appendChild(t);
+    if (rx) b.appendChild(rx);
+  }
+  var chev = el('button', 'chev');
+  chev.type = 'button'; chev.title = 'Message menu'; chev.setAttribute('aria-label', 'Message menu');
+  chev.innerHTML = ico('chev', 's');
+  chev.addEventListener('click', function(e){ e.stopPropagation(); msgMenu(m, chev); });
+  b.appendChild(chev);
+  b.title = new Date(m.time).toLocaleString() + (m.edited ? ' · edited' : '');
   return b;
 }
 
@@ -263,9 +377,36 @@ function renderThread(){
     if (d != last) { box.appendChild(el('div', 'day', d)); last = d; }
     box.appendChild(msgEl(m));
   });
+  if (popEl && popEl._mid) {
+    var n = q('.thread .msg[data-id="' + CSS.escape(popEl._mid) + '"]');
+    if (n) popEl._anchor = popEl._chev ? q('.chev', n) : n; else closePop();
+  }
   if (S.goto) { var g = S.goto; S.goto = null; S.jump = false; if (flash(g)) return; }
   if (atEnd || S.jump) { box.scrollTop = box.scrollHeight; S.jump = false; }
 }
+
+q('.thread').addEventListener('click', function(e){
+  var sp = e.target.closest('.spoiler');
+  if (!sp || sp.classList.contains('open')) return;
+  var m = sp.closest('.msg');
+  qa('.spoiler', m).forEach(function(x){ x.classList.add('open'); });
+  S.spoiled[m.dataset.id] = true;
+});
+q('.thread').addEventListener('dblclick', function(e){
+  var b = e.target.closest('.msg');
+  if (!b || e.target.closest('a, .rx, .rq, .chev, .spoiler')) return;
+  var m = find(b.dataset.id, !!b.dataset.me);
+  if (m) { window.getSelection().removeAllRanges(); var mine = (m.rx || []).filter(function(x){ return x.me; })[0]; react(m, mine && mine.e == '👍' ? '' : '👍'); }
+});
+q('.thread').addEventListener('contextmenu', function(e){
+  var b = e.target.closest('.msg');
+  if (!b || e.target.closest('a') || String(window.getSelection())) return;
+  var m = find(b.dataset.id, !!b.dataset.me);
+  if (!m) return;
+  e.preventDefault();
+  msgMenu(m, pointAt(e.clientX, e.clientY), b);
+});
+function pointAt(x, y){ return { getBoundingClientRect: function(){ return { left: x, right: x, top: y, bottom: y, width: 0, height: 0 }; }, contains: function(){ return false; } }; }
 
 function flash(id){
   var m = q('.thread .msg[data-id="' + CSS.escape(id) + '"]');
@@ -288,13 +429,14 @@ function loadThread(){
 
 function open(id, goto){
   closePop();
-  if (S.peer != id) closeFind();
+  if (S.peer != id) { closeFind(); closeBar(); S.spoiled = {}; }
   S.peer = id;
   S.msgs = [];
   S.jump = true;
   S.goto = goto || null;
   root.classList.add('open');
   q('.blank').hidden = true;
+  hideFmt();
   q('[data-bar=head]').hidden = !!S.find;
   q('.thread').hidden = q('.comp').hidden = false;
   var c = current();
@@ -305,16 +447,17 @@ function open(id, goto){
   loadThread();
   if (!q('.drawer').hidden) renderDrawer();
   syncClaim();
-  if (!goto && window.matchMedia('(min-width: 641px)').matches) q('.cmp').focus();
+  if (!goto && window.matchMedia('(min-width: 641px)').matches) { input.focus(); savedRange = null; }
 }
 
 function back(){
   S.peer = null;
   closeFind();
+  closeBar();
   closeDrawer();
   root.classList.remove('open');
   q('.blank').hidden = false;
-  q('[data-bar=head]').hidden = q('.thread').hidden = q('.comp').hidden = true;
+  q('[data-bar=head]').hidden = q('.thread').hidden = q('.comp').hidden = q('.cbar').hidden = true;
   renderList();
   renderHead();
   syncClaim();
@@ -369,6 +512,8 @@ function openPop(content, at, cls, opts){
   root.appendChild(p);
   popEl = p;
   p._anchor = at;
+  p._mid = opts.mid || null;
+  p._chev = !!(at && at.classList && at.classList.contains('chev'));
   if (at && at.classList && at.classList.contains('ib')) at.classList.add('on');
   place(p, at, opts);
   return p;
@@ -421,22 +566,25 @@ function loadEmoji(cb){
 function recent(){ return store('recentEmoji') || []; }
 function useEmoji(e){ var r = recent().filter(function(x){ return x != e; }); r.unshift(e); store('recentEmoji', r.slice(0, 27)); }
 
-function emojiPicker(at, onPick){
-  var p = openPop('<div class="sb"><div class="field">' + ico('search', 's') + '<input placeholder="Search emoji" aria-label="Search emoji"></div></div><div class="grid"><div class="emo-empty empty">Loading…</div></div><div class="catbar"></div>', at, 'emo', { alignRight: true, above: true, role: 'dialog' });
+function emojiPicker(at, onPick, o){
+  o = o || {};
+  var p = openPop((o.title ? '<div class="ttl">' + esc(o.title) + '</div>' : '') + '<div class="sb"><div class="field">' + ico('search', 's') + '<input placeholder="Search emoji" aria-label="Search emoji"></div></div><div class="grid"><div class="emo-empty empty">Loading…</div></div><div class="catbar"></div>', at, 'emo', { alignRight: !o.title, above: !o.title, role: 'dialog', mid: o.mid });
   var grid = q('.grid', p), input = q('input', p);
   function draw(k){
     grid.textContent = '';
     if (!EMOJI) { grid.appendChild(el('div', 'empty', 'The emoji list could not be loaded.')); return; }
     var words = k.toLowerCase().split(/\s+/).filter(Boolean);
+    // whole-word matches first: "fire" finds 🔥 before 🚒
+    var rank = function(x){ var n = ' ' + x.n + ' '; return n == ' ' + words.join(' ') + ' ' ? 0 : words.every(function(w){ return n.indexOf(' ' + w + ' ') >= 0; }) ? 1 : 2; };
     var groups = words.length ? [{ name: 'Results', items: [].concat.apply([], EMOJI.map(function(g){ return g.items; })).filter(function(x){
       return words.every(function(w){ return x.n.indexOf(w) >= 0; });
-    }) }] : [{ name: 'Recent', items: recent().map(function(e){ return { e: e, n: '' }; }) }].concat(EMOJI);
+    }).map(function(x, i){ return { x: x, r: rank(x), i: i }; }).sort(function(a, b){ return a.r - b.r || a.i - b.i; }).map(function(o){ return o.x; }) }] : [{ name: o.quick ? 'Quick' : 'Recent', items: (o.quick || recent()).map(function(e){ return { e: e, n: '' }; }) }].concat(EMOJI);
     groups.forEach(function(g){
       if (!g.items.length) return;
       var c = el('div', 'cat', g.name); c.dataset.cat = g.name; grid.appendChild(c);
       var box = el('div', 'g');
       g.items.forEach(function(x){
-        var b = el('button', '', x.e); b.type = 'button'; if (x.n) b.title = x.n;
+        var b = el('button', x.e == o.mine ? 'mine' : '', x.e); b.type = 'button'; if (x.n) b.title = x.n;
         b.addEventListener('click', function(){ useEmoji(x.e); onPick(x.e); });
         box.appendChild(b);
       });
@@ -447,16 +595,16 @@ function emojiPicker(at, onPick){
   loadEmoji(function(){
     if (popEl != p) return;
     var bar = q('.catbar', p);
-    ['Recent'].concat((EMOJI || []).map(function(g){ return g.name; })).forEach(function(n){
-      var b = el('button', '', CAT_ICON[n] || '•'); b.type = 'button'; b.title = n;
+    [o.quick ? 'Quick' : 'Recent'].concat((EMOJI || []).map(function(g){ return g.name; })).forEach(function(n){
+      var b = el('button', '', n == 'Quick' ? '⭐' : CAT_ICON[n] || '•'); b.type = 'button'; b.title = n;
       b.addEventListener('click', function(){ input.value = ''; draw(''); var c = q('[data-cat="' + n + '"]', grid); if (c) grid.scrollTop = c.offsetTop - grid.offsetTop; });
       bar.appendChild(b);
     });
     draw('');
-    place(p, at, { alignRight: true, above: true });
+    place(p, at, { alignRight: !o.title, above: !o.title });
   });
   input.addEventListener('input', function(){ draw(input.value.trim()); grid.scrollTop = 0; });
-  input.addEventListener('keydown', function(e){ if (e.key == 'Escape') { e.stopPropagation(); closePop(); q('.cmp').focus(); } });
+  input.addEventListener('keydown', function(e){ if (e.key == 'Escape') { e.stopPropagation(); closePop(); if (!o.title) q('.cmp').focus(); } });
   setTimeout(function(){ input.focus(); }, 0);
 }
 
@@ -481,6 +629,7 @@ function renderDrawer(){
     + '<div class="pacts">'
     + (S.calls ? '<button class="btn sec" data-act="call">' + ico('phone', 's') + 'Call</button><button class="btn sec" data-act="video">' + ico('video', 's') + 'Video call</button>' : '')
     + '<button class="btn sec" data-act="peers">' + ico('peers', 's') + 'Open in Peers' + ico('ext', 's') + '</button></div></div>'
+    + (c.v == 1 ? '<div class="sec"><div class="seclbl">Older Peerchat</div><div class="help" style="margin:0">' + esc(c.name) + ' has an older Peerchat. They see your messages as plain text, and get edits, deletions and reactions once they update.</div></div>' : '')
     + '<div class="sec"><div class="seclbl">Notifications</div>'
     + '<button class="lnk" data-act="mute"><span>Alerts for this chat</span><span class="v">' + ico(isMuted(c) ? 'belloff' : 'bell', 's') + esc(muteText(c)) + '</span></button>'
     + '<div class="help">Muting stops pop-ups and notifications for this chat. Messages still arrive. <a href="../app/index.html#settings-alerts" target="_blank" rel="noopener">Alerts for all apps</a></div></div>'
@@ -573,38 +722,353 @@ root.addEventListener('click', function(e){
   else if (a == 'mute') mutePop(b);
   else if (a == 'export') exportChat();
   else if (a == 'emoji') popEl && popEl._anchor == b ? closePop() : emojiPicker(b, insertText);
+  else if (a == 'bar-close') closeBar();
 });
 
-// ---- composer ----
+// ---- composer: a small rich-text box ----
 var input = q('.cmp');
+try { document.execCommand('styleWithCSS', false, false); } catch (e) {}
+function isEmpty(){ return !input.textContent.trim() && !q('.datechip', input); }
 function fit(){
-  input.style.height = 'auto';
-  input.style.height = Math.min(input.scrollHeight + 2, 160) + 'px';
-  q('.send').disabled = !input.value.trim();
+  if (!input.textContent && !input.querySelector('.datechip, br + *')) { if (input.innerHTML) input.innerHTML = ''; }
+  q('.send').disabled = isEmpty();
 }
-input.addEventListener('input', fit);
+input.addEventListener('input', function(){ fit(); });
+
+// The box's content as {text, ents}: the same entities a message carries.
+var FMT_TAG = { B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', S: 's', STRIKE: 's', DEL: 's', CODE: 'code', PRE: 'pre', BLOCKQUOTE: 'quote' };
+function fmtOf(n){
+  if (n.tagName == 'A' && /^(https?:|mailto:)/i.test(n.getAttribute('href') || '')) return { t: 'link', u: n.getAttribute('href') };
+  if (n.classList.contains('spoiler')) return { t: 'spoiler' };
+  if (n.classList.contains('datechip')) return { t: 'date', d: +n.dataset.d };
+  var st = n.style || {};
+  if (n.tagName == 'SPAN' && (st.fontWeight == 'bold' || +st.fontWeight >= 600)) return { t: 'b' };
+  if (n.tagName == 'SPAN' && st.fontStyle == 'italic') return { t: 'i' };
+  return FMT_TAG[n.tagName] ? { t: FMT_TAG[n.tagName] } : null;
+}
+function serialize(box){
+  var text = '', ents = [];
+  function add(str, on){
+    if (!str) return;
+    var at = text.length;
+    text += str;
+    on.forEach(function(f){
+      var last = null;
+      for (var i = ents.length - 1; i >= 0; i--) if (ents[i].t == f.t && ents[i].u == f.u && ents[i].d == f.d) { last = ents[i]; break; }
+      if (last && last.o + last.l == at && last._f === f) last.l += str.length;
+      else { var e = { t: f.t, o: at, l: str.length, _f: f }; if (f.u) e.u = f.u; if (f.d) e.d = f.d; ents.push(e); }
+    });
+  }
+  function walk(n, on){
+    if (n.nodeType == 3) { add(n.data.replace(/ /g, ' '), on); return; }
+    if (n.nodeType != 1) return;
+    if (n.tagName == 'BR') { add('\n', on); return; }
+    var block = /^(DIV|P|BLOCKQUOTE|PRE)$/.test(n.tagName);
+    if (block && text && !/\n$/.test(text)) add('\n', on);
+    var f = fmtOf(n), next = f ? on.concat([f]) : on;
+    if (f && f.t == 'date') { add(n.textContent, next); }
+    else for (var c = n.firstChild; c; c = c.nextSibling) walk(c, next);
+    if (block && n.nextSibling) add('\n', on);
+  }
+  for (var c = box.firstChild; c; c = c.nextSibling) walk(c, []);
+  // trim, keeping the entities on the same characters
+  var lead = text.length - text.replace(/^\s+/, '').length;
+  text = text.trim();
+  ents = ents.map(function(e){
+    var o = Math.max(0, e.o - lead), end = Math.min(text.length, e.o + e.l - lead);
+    var x = { t: e.t, o: o, l: end - o }; if (e.u) x.u = e.u; if (e.d) x.d = e.d; return x;
+  }).filter(function(e){ return e.l > 0; });
+  return { text: text, ents: ents };
+}
+
+// Paste and drop: plain text only.
+input.addEventListener('paste', function(e){
+  e.preventDefault();
+  var t = (e.clipboardData || window.clipboardData).getData('text/plain');
+  if (t) document.execCommand('insertText', false, t);
+});
+input.addEventListener('drop', function(e){ e.preventDefault(); });
+
+var savedRange = null;
+function saveRange(){ var s = window.getSelection(); if (s.rangeCount && input.contains(s.anchorNode)) savedRange = s.getRangeAt(0).cloneRange(); }
+function restoreRange(){
+  input.focus();
+  if (!savedRange) { var r = document.createRange(); r.selectNodeContents(input); r.collapse(false); savedRange = r; }
+  var s = window.getSelection(); s.removeAllRanges(); s.addRange(savedRange);
+}
+function insertText(t){ restoreRange(); document.execCommand('insertText', false, t); saveRange(); fit(); }
+input.addEventListener('keyup', saveRange);
+input.addEventListener('mouseup', saveRange);
+input.addEventListener('blur', saveRange);
+
+// ---- format bar: shows over a selection in the box ----
+var fmtEl = null;
+function hideFmt(){ if (fmtEl) { fmtEl.remove(); fmtEl = null; } }
+function showFmt(mode){
+  var s = window.getSelection();
+  if (!s.rangeCount || s.isCollapsed || !input.contains(s.anchorNode)) { if (!mode) hideFmt(); return; }
+  saveRange();
+  hideFmt();
+  fmtEl = el('div', 'fmt');
+  fmtEl.setAttribute('role', 'toolbar');
+  fmtEl.setAttribute('aria-label', 'Formatting');
+  if (mode == 'link' || mode == 'date') {
+    var box = el('div', 'fin');
+    var inp = el('input');
+    if (mode == 'link') { inp.placeholder = 'https://…'; inp.setAttribute('aria-label', 'Link address'); }
+    else { inp.type = 'datetime-local'; inp.setAttribute('aria-label', 'Date and time'); var d = new Date(Date.now() + 864e5); d.setMinutes(0, 0, 0); inp.value = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); }
+    var ok = el('button', 'btn main', mode == 'link' ? 'Add link' : 'Add date'); ok.type = 'button';
+    box.appendChild(inp); box.appendChild(ok); fmtEl.appendChild(box);
+    var go = function(){ mode == 'link' ? addLink(inp.value) : addDate(inp.value); };
+    ok.addEventListener('mousedown', function(e){ e.preventDefault(); go(); });
+    inp.addEventListener('keydown', function(e){ if (e.key == 'Enter') { e.preventDefault(); go(); } if (e.key == 'Escape') { e.preventDefault(); e.stopPropagation(); hideFmt(); restoreRange(); } });
+    setTimeout(function(){ inp.focus(); }, 0);
+  }
+  else {
+    fmtEl.innerHTML = '<button class="ib" data-f="b" title="Bold (Ctrl+B)"><b>B</b></button>'
+      + '<button class="ib" data-f="i" title="Italic (Ctrl+I)"><i>I</i></button>'
+      + '<button class="ib" data-f="u" title="Underline (Ctrl+U)"><u>U</u></button>'
+      + '<button class="ib" data-f="s" title="Strikethrough (Ctrl+Shift+X)"><s>S</s></button><span class="div"></span>'
+      + '<button class="ib" data-f="quote" title="Quote">' + ico('quote') + '</button>'
+      + '<button class="ib" data-f="code" title="Monospace (Ctrl+Shift+M)">' + ico('code') + '</button>'
+      + '<button class="ib" data-f="spoiler" title="Spoiler (Ctrl+Shift+P)">' + ico('eyeoff') + '</button><span class="div"></span>'
+      + '<button class="ib" data-f="link" title="Link (Ctrl+K)">' + ico('link') + '</button>'
+      + '<button class="ib" data-f="date" title="Date">' + ico('cal') + '</button><span class="div"></span>'
+      + '<button class="ib" data-f="clear" title="Clear formatting (Ctrl+Shift+N)">' + ico('clear') + '</button>';
+    qa('[data-f]', fmtEl).forEach(function(b){
+      b.type = 'button';
+      b.setAttribute('aria-label', b.title);
+      b.addEventListener('mousedown', function(e){ e.preventDefault(); format(b.dataset.f); });
+    });
+  }
+  root.appendChild(fmtEl);
+  var rr = root.getBoundingClientRect(), r = savedRange.getBoundingClientRect();
+  var x = Math.max(8, Math.min(r.left + r.width / 2 - rr.left - fmtEl.offsetWidth / 2, rr.width - fmtEl.offsetWidth - 8));
+  fmtEl.style.left = x + 'px';
+  fmtEl.style.top = Math.max(8, r.top - rr.top - fmtEl.offsetHeight - 8) + 'px';
+}
+document.addEventListener('selectionchange', function(){
+  if (fmtEl && fmtEl.contains(document.activeElement)) return;
+  if (document.activeElement == input) showFmt();
+  else if (!fmtEl || !fmtEl.querySelector('input')) hideFmt();
+});
+
+function ancestor(node, test){ for (; node && node != input; node = node.parentNode) if (node.nodeType == 1 && test(node)) return node; return null; }
+function unwrap(n){ var p = n.parentNode; while (n.firstChild) p.insertBefore(n.firstChild, n); p.removeChild(n); }
+function wrapSel(make, test){
+  restoreRange();
+  var s = window.getSelection(); if (!s.rangeCount) return;
+  var r = s.getRangeAt(0);
+  var on = ancestor(r.commonAncestorContainer, test);
+  if (on) { unwrap(on); }
+  else {
+    var w = make();
+    w.appendChild(r.extractContents());
+    qa('*', w).filter(test).forEach(unwrap);
+    r.insertNode(w);
+    r.selectNodeContents(w);
+    s.removeAllRanges(); s.addRange(r);
+  }
+  saveRange(); fit();
+  input.dispatchEvent(new Event('input'));
+}
+function format(f){
+  if (f == 'b' || f == 'i' || f == 'u' || f == 's') {
+    restoreRange();
+    document.execCommand({ b: 'bold', i: 'italic', u: 'underline', s: 'strikeThrough' }[f]);
+    saveRange(); return;
+  }
+  if (f == 'code') return wrapSel(function(){ return el('code'); }, function(n){ return n.tagName == 'CODE'; });
+  if (f == 'quote') return wrapSel(function(){ return el('blockquote'); }, function(n){ return n.tagName == 'BLOCKQUOTE'; });
+  if (f == 'spoiler') return wrapSel(function(){ return el('span', 'spoiler'); }, function(n){ return n.classList.contains('spoiler'); });
+  if (f == 'link' || f == 'date') return showFmt(f);
+  if (f == 'clear') {
+    restoreRange();
+    var s = window.getSelection(), r = s.getRangeAt(0);
+    var t = r.toString();
+    r.deleteContents();
+    // leave any formatting the selection sat inside
+    var n = r.startContainer;
+    var inside = ancestor(n.nodeType == 1 ? n : n.parentNode, function(x){ return !!fmtOf(x); });
+    if (inside) { r.setStartAfter(inside); r.collapse(true); }
+    var tn = document.createTextNode(t);
+    r.insertNode(tn);
+    r.selectNodeContents(tn); s.removeAllRanges(); s.addRange(r);
+    saveRange(); fit(); hideFmt();
+  }
+}
+function addLink(u){
+  u = u.trim();
+  if (u && !/^(https?:|mailto:)/i.test(u)) u = (/^[^\s@]+@[^\s@]+$/.test(u) ? 'mailto:' : 'https://') + u;
+  hideFmt();
+  if (!u) return restoreRange();
+  wrapSel(function(){ var a = el('a'); a.href = u; return a; }, function(n){ return n.tagName == 'A'; });
+}
+function addDate(v){
+  hideFmt();
+  var d = new Date(v);
+  if (!v || isNaN(d)) return restoreRange();
+  restoreRange();
+  var s = window.getSelection(), r = s.getRangeAt(0);
+  var chip = el('span', 'datechip');
+  chip.contentEditable = 'false';
+  chip.dataset.d = d.getTime();
+  chip.innerHTML = ico('cal');
+  chip.appendChild(document.createTextNode(fmtDate(d.getTime())));
+  r.deleteContents();
+  r.insertNode(chip);
+  r.setStartAfter(chip); r.collapse(true);
+  var sp = document.createTextNode(' '); r.insertNode(sp); r.setStartAfter(sp); r.collapse(true);
+  s.removeAllRanges(); s.addRange(r);
+  saveRange(); fit();
+}
+
 input.addEventListener('keydown', function(e){
+  var k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if (mod && e.shiftKey && k == 'x') { e.preventDefault(); format('s'); return; }
+  if (mod && e.shiftKey && k == 'm') { e.preventDefault(); format('code'); return; }
+  if (mod && e.shiftKey && k == 'p') { e.preventDefault(); format('spoiler'); return; }
+  if (mod && e.shiftKey && k == 'n') { e.preventDefault(); format('clear'); return; }
+  if (mod && !e.shiftKey && k == 'k') { e.preventDefault(); if (!window.getSelection().isCollapsed) format('link'); return; }
+  if (e.key == 'Escape' && S.bar) { e.preventDefault(); e.stopPropagation(); closeBar(); return; }
+  if (e.key == 'ArrowUp' && isEmpty() && !S.bar) {
+    var mine = S.msgs.filter(function(m){ return m.me; }).pop();
+    if (mine) { e.preventDefault(); startEdit(mine); }
+    return;
+  }
   if (e.key != 'Enter' || e.isComposing) return;
   var send = enterSends() ? !e.shiftKey && !e.ctrlKey && !e.metaKey : (e.ctrlKey || e.metaKey);
-  if (send) { e.preventDefault(); submit(); }
+  e.preventDefault();
+  if (send) submit();
+  else document.execCommand('insertLineBreak');
 });
 q('.comp').addEventListener('submit', function(e){ e.preventDefault(); submit(); });
-function submit(){
-  var text = input.value.trim(), p = S.peer;
-  if (!text || !p) return;
-  input.value = '';
+
+// ---- reply / edit bar ----
+function setBar(kind, m){
+  S.bar = { kind: kind, m: m };
+  var bar = q('.cbar'), c = current();
+  bar.hidden = false;
+  q('.cbar-ic use').setAttribute('href', '#pc-i-' + (kind == 'edit' ? 'edit' : 'reply'));
+  var rq = q('.rq', bar);
+  rq.style.setProperty('--hue', kind == 'edit' || m.me ? 'var(--accent)' : hue(S.peer));
+  q('.n', rq).textContent = kind == 'edit' ? 'Editing' : 'Reply to ' + (m.me ? 'yourself' : (c ? c.name : ''));
+  q('.q', rq).textContent = plain(m);
+}
+function closeBar(){
+  var was = S.bar;
+  S.bar = null;
+  q('.cbar').hidden = true;
+  if (was && was.kind == 'edit') { input.innerHTML = ''; fit(); }
+}
+function startReply(m){ if (S.bar && S.bar.kind == 'edit') closeBar(); setBar('reply', m); input.focus(); }
+function startEdit(m){
+  setBar('edit', m);
+  input.innerHTML = '';
+  renderEnts(input, m.text, m.ents, { edit: true });
   fit();
-  send_send(p, text, function(r){
+  input.focus();
+  var r = document.createRange(); r.selectNodeContents(input); r.collapse(false);
+  var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  saveRange();
+}
+
+function submit(){
+  var v = serialize(input), p = S.peer, bar = S.bar;
+  if (!v.text || !p) return;
+  var keep = input.innerHTML;
+  input.innerHTML = ''; savedRange = null;
+  closeBar(); fit(); hideFmt();
+  var back = function(r){
+    if (S.peer == p && isEmpty()) { input.innerHTML = keep; fit(); if (bar) setBar(bar.kind, bar.m); }
+    toast('That message could not be saved: ' + ((r && (r.msg || (r.data && r.data.msg))) || 'unknown error'), 5000);
+  };
+  if (bar && bar.kind == 'edit') {
+    if (v.text == bar.m.text && JSON.stringify(v.ents) == JSON.stringify(bar.m.ents || [])) return;
+    return send_edit(p, bar.m.id, v.text, v.ents, function(r){
+      if (!r || r.status != 'ok' || !r.data || !r.data.id) return back(r);
+      if (S.peer == p) replaceMsg(r.data);
+      loadChats();
+    });
+  }
+  send_post(p, v.text, v.ents, bar ? bar.m.id : '', function(r){
     var m = r && r.status == 'ok' && r.data && r.data.id ? r.data : null;
-    if (!m) {
-      // not stored: give the text back rather than lose it
-      if (S.peer == p && !input.value) { input.value = text; fit(); }
-      toast('That message could not be saved: ' + ((r && (r.msg || (r.data && r.data.msg))) || 'unknown error'), 5000);
-      return;
-    }
+    if (!m) return back(r);
     if (S.peer == p) { S.msgs.push(m); S.jump = true; renderThread(); }
     loadChats();
   });
+}
+
+function replaceMsg(m){
+  for (var i = 0; i < S.msgs.length; i++) if (S.msgs[i].id == m.id && !!S.msgs[i].me == !!m.me) { S.msgs[i] = m; break; }
+  renderThread();
+}
+
+// ---- message menu: right-click a message, or its ⌄ ----
+var QUICK = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+function myReaction(m){ var x = (m.rx || []).filter(function(x){ return x.me; })[0]; return x ? x.e : ''; }
+function react(m, e){
+  closePop();
+  send_react(S.peer, m.id, e, function(r){
+    if (r && r.status == 'ok' && r.data && r.data.id) replaceMsg(r.data);
+    else toast('That reaction could not be saved.');
+  });
+}
+function olderNote(){
+  var c = current();
+  return c && c.v == 1 ? '<div class="note">' + esc(c.name) + ' has an older Peerchat. They get it once they update.</div>' : '';
+}
+function msgMenu(m, at, msgBox){
+  var mine = myReaction(m);
+  var p = openPop('<div class="react">' + QUICK.map(function(e){ return '<button type="button" data-e="' + e + '" class="' + (mine == e ? 'mine' : '') + '" title="' + (mine == e ? 'Take your reaction back' : 'React with ' + e) + '">' + e + '</button>'; }).join('')
+    + '<button type="button" class="more" data-act-m="more" title="More reactions" aria-label="More reactions">' + ico('chev', 's') + '</button></div>'
+    + '<button class="mi" data-act-m="reply">' + ico('reply') + 'Reply</button>'
+    + (m.me ? '<button class="mi" data-act-m="edit">' + ico('edit') + 'Edit</button>' : '')
+    + '<button class="mi" data-act-m="copy">' + ico('copy') + 'Copy text</button>'
+    + '<div class="hr"></div>'
+    + '<button class="mi dng" data-act-m="delete">' + ico('trash') + 'Delete…</button>', at, '', { mid: m.id });
+  qa('[data-e]', p).forEach(function(b){ b.addEventListener('click', function(){ react(m, b.dataset.e == mine ? '' : b.dataset.e); }); });
+  qa('[data-act-m]', p).forEach(function(b){
+    b.addEventListener('click', function(){
+      var a = b.dataset.actM;
+      if (a == 'more') return reactPicker(m, at);
+      closePop();
+      if (a == 'reply') startReply(m);
+      else if (a == 'edit') startEdit(m);
+      else if (a == 'copy') copyText(m.text);
+      else if (a == 'delete') delMenu(m, at);
+    });
+  });
+}
+function reactPicker(m, at){
+  var mine = myReaction(m);
+  emojiPicker(at, function(e){ react(m, e == mine ? '' : e); }, { title: 'Choose a reaction', mine: mine, quick: QUICK, mid: m.id });
+}
+function delMenu(m, at){
+  var c = current(), name = c ? c.name : 'them';
+  var p = openPop('<div class="ttl">Delete this message?</div>'
+    + '<button class="mi" data-d="me">' + ico('trash') + 'Delete for me</button>'
+    + '<button class="mi dng" data-d="all">' + ico('trash') + 'Delete for me and ask ' + esc(name) + ' to delete it</button>'
+    + '<div class="note">' + esc(name) + '’s Peerchat honours the request, but it can’t undo a copy or screenshot they already made.</div>' + olderNote(), at, '', { mid: m.id });
+  qa('[data-d]', p).forEach(function(b){
+    b.addEventListener('click', function(){
+      closePop();
+      send_delete(S.peer, [m.id], b.dataset.d == 'all', function(r){
+        if (!r || r.status != 'ok') return toast('That message could not be deleted.');
+        S.msgs = S.msgs.filter(function(x){ return !(x.id == m.id && !!x.me == !!m.me); });
+        renderThread(); loadChats();
+      });
+    });
+  });
+}
+function copyText(t){
+  var done = function(){ toast('Copied.', 1600); };
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(done, function(){ fallbackCopy(t); done(); });
+  fallbackCopy(t); done();
+}
+function fallbackCopy(t){
+  var a = el('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0';
+  document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) {} a.remove();
 }
 
 // ---- keyboard: / searches all chats, Esc closes the top layer ----
@@ -614,6 +1078,7 @@ document.addEventListener('keydown', function(e){
   if (e.key == 'Escape') {
     if (popEl) { closePop(); return; }
     if (S.find) { closeFind(); return; }
+    if (S.bar) { closeBar(); return; }
     if (!q('.drawer').hidden) { closeDrawer(); return; }
   }
 });
