@@ -17,6 +17,8 @@ for p in crate::api::peer::peer::peers().objects() {
   o.put_boolean("last_me", e.try_get_boolean("last_me").unwrap_or(false));
   o.put_int("mute", e.try_get_int("mute").unwrap_or(0));
   o.put_string("bg", &e.try_get_string("bg").unwrap_or_default());
+  o.put_int("ttl", e.try_get_int("ttl").unwrap_or(0));
+  if e.try_get_int("ttl").unwrap_or(0) > 0 { purge(&id); }
   out.push_object(o);
 }
 out

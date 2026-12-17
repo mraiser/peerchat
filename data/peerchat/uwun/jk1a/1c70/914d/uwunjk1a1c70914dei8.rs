@@ -1,4 +1,5 @@
 if !valid(&peer) { panic!("not a peer id"); }
+purge(&peer);
 let all = messages(&peer);
 let skip = all.len().saturating_sub(500);
 let mut out = DataArray::new();

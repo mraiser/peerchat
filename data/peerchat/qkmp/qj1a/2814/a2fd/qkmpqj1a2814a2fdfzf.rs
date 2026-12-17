@@ -3,6 +3,7 @@ if q.chars().count() < 2 { return DataArray::new(); }
 let mut hits: Vec<DataObject> = Vec::new();
 for peer in chat_peers() {
   for m in messages(&peer) {
+    if m.has("sys") { continue; }
     let text = m.get_string("text");
     let fname = if m.has("file") { m.get_object("file").get_string("name") } else { String::new() };
     if !text.to_lowercase().contains(&q) && !fname.to_lowercase().contains(&q) { continue; }

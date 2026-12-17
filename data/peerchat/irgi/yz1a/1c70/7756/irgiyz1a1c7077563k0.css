@@ -280,6 +280,18 @@
 .pc .camprev video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
 .pc .camprev svg.ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 
+/* disappearing messages, danger zone */
+.pc .meta .ttl { display: inline-flex; align-items: center; gap: 2px; }
+.pc .sysline { height: auto; min-height: 24px; line-height: 16px; padding: 4px 12px; text-transform: none; letter-spacing: 0; font-family: var(--sans); font-size: 13px; text-align: center; max-width: 520px; }
+.pc .sec select { height: 32px; width: 100%; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--ground); color: var(--text); font-size: 13px; }
+.pc .btn.danger { border: 1px solid var(--danger); color: var(--danger-text); }
+.pc .btn.danger:hover, .pc .btn.danger:focus-visible { background: var(--danger-tint); }
+.pc .confirm { padding: 12px; border-radius: 10px; border: 1px solid var(--danger); background: var(--danger-tint); font-size: 13px; }
+.pc .confirm p { margin-bottom: 8px; }
+.pc .confirm input[type=text] { width: 100%; height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--ground); font-size: 13px; }
+.pc .confirm input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.pc .confirm .row2 { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+
 /* send sheet (files picked, before they go) */
 .pc .sheet { width: 380px; padding: 0; }
 .pc .sheet .ttl { padding: 12px 12px 4px; }

@@ -17,6 +17,7 @@ let mut lines = vec![format!("Peerchat: chat with {}", name), String::new()];
 let mut entries: Vec<(String, Result<std::path::PathBuf, Vec<u8>>)> = Vec::new();
 let mut n = 0;
 for m in messages(&peer) {
+  if m.has("sys") { continue; }
   let who = if m.get_boolean("me") { "You".to_string() } else { name.clone() };
   let mut text = m.get_string("text");
   if m.has("file") {

@@ -58,13 +58,25 @@ pub fn messages(peer: &str) -> Vec<DataObject> {
   let mut acked: HashSet<String> = HashSet::new();
   for r in rows.iter() { if let Ok(a) = r.try_get_string("ack") { acked.insert(a); } }
   let mut out: Vec<DataObject> = Vec::new();
+  let now = time();
   let find = |out: &Vec<DataObject>, me: bool, id: &str| out.iter().position(|m| m.get_boolean("me") == me && m.get_string("id") == id);
   for r in rows.into_iter() {
     if r.has("ack") { continue; }
     let me = r.try_get_boolean("me").unwrap_or(false);
     let ev = r.try_get_string("ev").unwrap_or_default();
+    if ev == "ttl" || ev == "clear" {
+      // a line in the chat: who set the timer, who cleared the history
+      let mut m = DataObject::new();
+      m.put_string("id", &r.get_string("id")); m.put_boolean("me", me); m.put_string("sys", &ev);
+      m.put_string("text", ""); m.put_int("time", r.try_get_int("time").unwrap_or(0));
+      m.put_int("ttl", r.try_get_int("ttl").unwrap_or(0));
+      m.put_boolean("sent", !me || acked.contains(&r.get_string("id")));
+      out.push(m);
+      continue;
+    }
     if ev.is_empty() {
       if !r.has("id") || !r.has("text") { continue; }
+      if expired(&r, now) { continue; }
       let mut m = r.clone();
       m.put_boolean("me", me);
       m.put_boolean("sent", !me || acked.contains(&r.get_string("id")));
@@ -115,9 +127,62 @@ pub fn messages(peer: &str) -> Vec<DataObject> {
   out
 }
 
+/// Disappearing messages: a message carries ttl (seconds) when the chat's
+/// timer was on as it was sent; it is gone ttl after it reached this device.
+pub fn valid_ttl(t: i64) -> bool { t == 0 || (60..=31_536_000).contains(&t) }
+pub fn expired(r: &DataObject, now: i64) -> bool {
+  let t = r.try_get_int("ttl").unwrap_or(0);
+  t > 0 && r.try_get_int("time").unwrap_or(0) + t * 1000 <= now
+}
+
+static PURGED: Mutex<Vec<(String, i64)>> = Mutex::new(Vec::new());
+/// Remove expired messages from the chat file for good (and their files),
+/// at most once a minute per chat. The file is rewritten beside itself and
+/// renamed into place.
+pub fn purge(peer: &str) {
+  let now = time();
+  {
+    let mut p = PURGED.lock().unwrap_or_else(|e| e.into_inner());
+    if p.iter().any(|x| x.0 == peer && now - x.1 < 60_000) { return; }
+    p.retain(|x| x.0 != peer);
+    p.push((peer.to_string(), now));
+  }
+  let all = rows(peer);
+  if !all.iter().any(|r| expired(r, now)) { return; }
+  let _g = FILES.lock().unwrap_or_else(|e| e.into_inner());
+  let gone: HashSet<String> = all.iter().filter(|r| expired(r, now)).map(|r| r.get_string("id")).collect();
+  let mut keep = String::new();
+  for r in all.iter() {
+    if expired(r, now) {
+      if r.has("file") { if let Some(p) = media_path(peer, &r.get_object("file").get_string("fid")) { let _ = std::fs::remove_file(p); } }
+      continue;
+    }
+    // receipts and events about a message that is gone go with it
+    if let Ok(t) = r.try_get_string("target") { if gone.contains(&t) { continue; } }
+    if let Ok(a) = r.try_get_string("ack") { if gone.contains(&a) { continue; } }
+    keep.push_str(&r.to_string()); keep.push('\n');
+  }
+  let p = path(peer);
+  let tmp = p.with_extension("jsonl.tmp");
+  if std::fs::write(&tmp, keep).is_ok() { let _ = std::fs::rename(&tmp, &p); }
+}
+
+/// Clear one conversation on this device: every message, event and file.
+pub fn wipe(peer: &str) {
+  {
+    let _g = FILES.lock().unwrap_or_else(|e| e.into_inner());
+    let _ = std::fs::remove_file(path(peer));
+    if valid(peer) { let _ = std::fs::remove_dir_all(runtime_dir().join("media").join(peer)); }
+  }
+  refresh_last(peer);
+  let _g = FILES.lock().unwrap_or_else(|e| e.into_inner());
+  let mut st = state();
+  if st.has(peer) { let mut e = st.get_object(peer); e.put_int("unread", 0); st.put_object(peer, e); save_state(st); }
+}
+
 /// The message with this id, if it is still there: mine first, then theirs.
 pub fn find_msg(peer: &str, id: &str) -> Option<DataObject> {
-  let all = messages(peer);
+  let all: Vec<DataObject> = messages(peer).into_iter().filter(|m| !m.has("sys")).collect();
   all.iter().find(|m| m.get_boolean("me") && m.get_string("id") == id).cloned()
     .or_else(|| all.iter().find(|m| !m.get_boolean("me") && m.get_string("id") == id).cloned())
 }
@@ -162,7 +227,7 @@ pub fn clean_ents(text: &str, ents: &DataArray) -> DataArray {
 
 /// After an edit or a delete: the chat list's preview follows the newest message left.
 pub fn refresh_last(peer: &str) {
-  let all = messages(peer);
+  let all: Vec<DataObject> = messages(peer).into_iter().filter(|m| !m.has("sys")).collect();
   let _g = FILES.lock().unwrap_or_else(|e| e.into_inner());
   let mut st = state();
   let mut e = if st.has(peer) { st.get_object(peer) } else { DataObject::new() };
@@ -429,6 +494,7 @@ pub fn prefs(peer: &str) -> DataObject {
   let mut o = DataObject::new();
   o.put_int("mute", e.try_get_int("mute").unwrap_or(0));
   o.put_string("bg", &e.try_get_string("bg").unwrap_or_default());
+  o.put_int("ttl", e.try_get_int("ttl").unwrap_or(0));
   o
 }
 
@@ -439,6 +505,7 @@ pub fn set_prefs(peer: &str, s: &DataObject) -> DataObject {
     let mut st = state();
     let mut e = if st.has(peer) { st.get_object(peer) } else { DataObject::new() };
     if let Ok(m) = s.try_get_int("mute") { e.put_int("mute", if m < -1 { 0 } else { m }); }
+    if let Ok(t) = s.try_get_int("ttl") { if valid_ttl(t) { e.put_int("ttl", t); } }
     if let Ok(b) = s.try_get_string("bg") {
       let ok = b.len() <= 32 && b.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
       if ok { e.put_string("bg", &b); }
@@ -506,6 +573,11 @@ pub fn probe_version(peer: &str) {
 
 /// Store one of my rows and deliver it in the background.
 pub fn post_row(peer: &str, row: &DataObject) {
+  if row.has("text") && !row.has("ev") {
+    let t = prefs(peer).get_int("ttl");
+    // a DataObject clone is the same object: this sets ttl on the row itself
+    if t > 0 { let mut r = row.clone(); r.put_int("ttl", t); }
+  }
   append(peer, row);
   let p = peer.to_string();
   std::thread::spawn(move || deliver(&p));

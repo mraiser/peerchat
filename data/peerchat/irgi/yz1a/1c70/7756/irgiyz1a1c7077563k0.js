@@ -548,7 +548,28 @@ function bgCard(m){
   return card;
 }
 
+// Disappearing messages: how long, said the human way.
+var TTLS = [[0, 'Off'], [86400, '1 day'], [604800, '1 week'], [2592000, '1 month']];
+function ttlText(t){
+  for (var i = 0; i < TTLS.length; i++) if (TTLS[i][0] == t) return TTLS[i][1];
+  return t % 86400 == 0 ? t / 86400 + ' days' : t % 3600 == 0 ? t / 3600 + ' hours' : t % 60 == 0 ? (t / 60) + (t == 60 ? ' minute' : ' minutes') : t + ' seconds';
+}
+function left(m){
+  var ms = m.time + m.ttl * 1000 - Date.now();
+  return ms <= 0 ? '0s' : ms < 6e4 ? Math.ceil(ms / 1000) + 's' : ms < 36e5 ? Math.ceil(ms / 6e4) + 'm' : ms < 864e5 ? Math.ceil(ms / 36e5) + 'h' : Math.ceil(ms / 864e5) + 'd';
+}
+function sysLine(m){
+  var c = current(), who = m.me ? 'You' : (c ? c.name : '');
+  var t = m.sys == 'clear' ? who + ' cleared the chat history' + (m.me ? ' and asked ' + (c ? c.name : 'them') + ' to clear theirs.' : '.')
+    : m.ttl ? who + ' set messages to disappear after ' + ttlText(m.ttl) + '.' : who + ' turned off disappearing messages.';
+  var d = el('div', 'day sysline', t);
+  d.dataset.id = m.id;
+  d.title = new Date(m.time).toLocaleString();
+  return d;
+}
+
 function msgEl(m){
+  if (m.sys) return sysLine(m);
   if (m.file && m.file.kind == 'bg') return bgCard(m);
   var b = el('div', 'msg');
   b.dataset.id = m.id;
@@ -570,6 +591,7 @@ function msgEl(m){
   if (big) t.textContent = m.text.trim(); else renderEnts(t, m.text, m.ents);
   if (S.spoiled[m.id]) qa('.spoiler', t).forEach(function(x){ x.classList.add('open'); });
   var meta = el('span', 'meta');
+  if (m.ttl) { var tt = el('span', 'ttl'); tt.innerHTML = ico('timer', 's'); tt.appendChild(document.createTextNode(left(m))); tt.title = 'Disappears ' + new Date(m.time + m.ttl * 1000).toLocaleString(); meta.appendChild(tt); }
   if (m.edited) meta.appendChild(el('span', 'ed', 'edited'));
   meta.appendChild(el('span', '', clock(m.time)));
   if (m.me) {
@@ -639,7 +661,7 @@ q('.thread').addEventListener('contextmenu', function(e){
   var b = e.target.closest('.msg');
   if (!b || e.target.closest('a') || String(window.getSelection())) return;
   var m = find(b.dataset.id, !!b.dataset.me);
-  if (!m) return;
+  if (!m || m.sys) return;
   e.preventDefault();
   msgMenu(m, pointAt(e.clientX, e.clientY), b);
 });
@@ -667,7 +689,7 @@ function loadThread(){
 function open(id, goto){
   closePop();
   stopPlaying();
-  if (S.peer != id) { closeFind(); closeBar(); S.spoiled = {}; }
+  if (S.peer != id) { closeFind(); closeBar(); S.spoiled = {}; S.clearing = false; }
   S.peer = id;
   S.msgs = [];
   S.jump = true;
@@ -857,7 +879,7 @@ function insertText(t){
 
 // ---- chat info drawer ----
 function openDrawer(){ S.all = null; loadAll(); q('.drawer').hidden = false; root.classList.add('info'); qa('[data-act=info].ib').forEach(function(b){ b.classList.add('on'); }); renderDrawer(); }
-function closeDrawer(){ q('.drawer').hidden = true; root.classList.remove('info'); qa('[data-act=info].ib').forEach(function(b){ b.classList.remove('on'); }); }
+function closeDrawer(){ S.clearing = false; q('.drawer').hidden = true; root.classList.remove('info'); qa('[data-act=info].ib').forEach(function(b){ b.classList.remove('on'); }); }
 
 var BGS = [['', 'None'], ['dots', 'Dots'], ['dusk', 'Dusk'], ['lake', 'Lake'], ['pine', 'Pine']];
 function bgUrl(c){ return '../peerchat/bg?peer=' + encodeURIComponent(c.id) + '&v=' + (c.bgv || 0); }
@@ -898,8 +920,18 @@ function renderDrawer(){
     + '<button type="button" class="add" data-act="bg-pick" title="Choose a photo" aria-label="Choose a photo">' + ico('plus') + '</button>'
     + '</div><label class="chk"><input type="checkbox" class="bg-suggest"' + (store('suggestBg') === false ? '' : ' checked') + '> When I choose a photo, suggest it to ' + esc(c.name) + ' too</label>'
     + '<div class="help">Only on this device. ' + esc(c.name) + ' sees their own background, unless they use the one you suggest.</div></div>'
+    + '<div class="sec"><div class="seclbl">Disappearing messages</div><select class="ttl-sel" aria-label="Disappearing messages">'
+    + TTLS.concat(TTLS.some(function(t){ return t[0] == (c.ttl || 0); }) ? [] : [[c.ttl, ttlText(c.ttl)]]).map(function(t){ return '<option value="' + t[0] + '"' + ((c.ttl || 0) == t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('')
+    + '</select><div class="help">New messages in this chat disappear after this time, on both devices. ' + esc(c.name) + '’s Peerchat honours it, but it can’t undo a copy or screenshot.' + (c.v == 1 ? ' ' + esc(c.name) + ' has an older Peerchat: their copies stay until they update.' : '') + '</div></div>'
     + '<div class="sec"><div class="seclbl">Export</div><div class="exp"><button class="btn sec" data-act="export">' + ico('export', 's') + 'Text only (.txt)</button><button class="btn sec" data-act="export-zip">' + ico('export', 's') + 'With media (.zip)</button></div>'
     + '<div class="help">Every message in this chat. The .zip also holds every photo, video and file that is on this device.</div></div>'
+    + '<div class="sec"><div class="seclbl">Danger zone</div>'
+    + (S.clearing ? '<div class="confirm"><p>This deletes every message and file in this chat on this device. It can’t be undone. Type <b>' + esc(c.name) + '</b> to confirm.</p>'
+      + '<input type="text" class="clr-name" aria-label="Type the chat name to confirm" autocomplete="off">'
+      + '<label class="chk"><input type="checkbox" class="clr-all" checked> Also ask ' + esc(c.name) + '’s device to clear its copy</label>'
+      + '<div class="row2"><button class="btn quiet" data-act="clear-no" type="button">Cancel</button><button class="btn danger" data-act="clear-go" type="button" disabled>Clear history</button></div></div>'
+      : '<button class="btn danger" data-act="clear" type="button">' + ico('trash', 's') + 'Clear chat history</button>')
+    + '</div>'
     + '</div>';
   q('.slot', d).replaceWith(avatar(c, 'lg'));
   var ph = q('[data-bg=photo]', d); if (ph) ph.style.backgroundImage = 'url("' + bgUrl(c) + '")';
@@ -907,6 +939,18 @@ function renderDrawer(){
     b.addEventListener('click', function(){ if (b.dataset.bg != 'photo') setChat(c.id, { bg: b.dataset.bg }); });
   });
   q('.bg-suggest', d).addEventListener('change', function(){ store('suggestBg', this.checked); });
+  q('.ttl-sel', d).addEventListener('change', function(){
+    var t = +this.value;
+    send_set_ttl(c.id, t, function(r){
+      if (!r || r.status != 'ok' || !r.data) return toast('The timer could not be set.');
+      c.ttl = r.data.ttl; loadThread(); renderDrawer();
+    });
+  });
+  var cn = q('.clr-name', d);
+  if (cn) {
+    cn.addEventListener('input', function(){ q('[data-act=clear-go]', d).disabled = cn.value.trim().toLowerCase() != c.name.trim().toLowerCase(); });
+    setTimeout(function(){ cn.focus(); }, 0);
+  }
   qa('[data-mt]', d).forEach(function(b){ b.addEventListener('click', function(){ S.mtab = b.dataset.mt; renderDrawer(); }); });
   renderShared(q('.mbody', d), sm);
   q('.db', d).scrollTop = keep;
@@ -1063,6 +1107,17 @@ root.addEventListener('click', function(e){
   else if (a == 'mute') mutePop(b);
   else if (a == 'export') exportChat();
   else if (a == 'export-zip') exportZip();
+  else if (a == 'clear') { S.clearing = true; renderDrawer(); }
+  else if (a == 'clear-no') { S.clearing = false; renderDrawer(); }
+  else if (a == 'clear-go') {
+    var all = q('.drawer .clr-all').checked, cc = current();
+    send_clear(cc.id, all, function(r){
+      S.clearing = false;
+      if (!r || r.status != 'ok') return toast('The chat could not be cleared.');
+      S.msgs = []; S.all = []; loadThread(); loadChats(); renderDrawer();
+      toast(all ? 'Cleared here, and asked ' + cc.name + ' to clear theirs.' : 'Cleared on this device.');
+    });
+  }
   else if (a == 'bg-pick') { var pb = q('.pick-bg'); pb.value = ''; pb.click(); }
   else if (a == 'emoji') popEl && popEl._anchor == b ? closePop() : emojiPicker(b, insertText);
   else if (a == 'bar-close') closeBar();
@@ -1705,6 +1760,11 @@ me.ready = function(){
   checkCalls();
   setInterval(loadChats, 15000);
   setInterval(syncClaim, 2000);
+  setInterval(function(){
+    if (!S.peer || !S.msgs.some(function(m){ return m.ttl; })) return;
+    if (S.msgs.some(function(m){ return m.ttl && m.time + m.ttl * 1000 <= Date.now(); })) loadThread();
+    else qa('.thread .meta .ttl').forEach(function(t){ var b = t.closest('.msg'), m = b && find(b.dataset.id, !!b.dataset.me); if (m) t.lastChild.data = left(m); });
+  }, 5000);
   // A link to one chat (an alert's): peerchat/index.html#<peer id>
   var h = location.hash.replace(/^#/, '');
   if (/^[0-9a-fA-F-]{36}$/.test(h)) open(h);

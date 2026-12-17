@@ -24,6 +24,8 @@ if ev.is_empty() {
   row.put_string("text", &text);
   ents(&mut row);
   if let Some(f) = &file { row.put_object("file", f.clone()); }
+  let t = item.try_get_int("ttl").unwrap_or(0);
+  if t > 0 && valid_ttl(t) { row.put_int("ttl", t); }
   let reply = item.try_get_string("reply").unwrap_or_default();
   if !reply.is_empty() && reply.len() <= 64 {
     row.put_string("reply", &reply);
@@ -44,6 +46,24 @@ if ev.is_empty() {
   return "OK".to_string();
 }
 
+if ev == "ttl" {
+  let t = item.try_get_int("ttl").unwrap_or(-1);
+  if !valid_ttl(t) { panic!("bad timer"); }
+  row.put_string("ev", "ttl");
+  row.put_int("ttl", t);
+  append(&peer, &row);
+  let mut s = DataObject::new(); s.put_int("ttl", t); set_prefs(&peer, &s);
+  nudge(&peer);
+  return "OK".to_string();
+}
+if ev == "clear" {
+  // The peer cleared the chat and asked this device to clear its copy too.
+  wipe(&peer);
+  row.put_string("ev", "clear");
+  append(&peer, &row);
+  nudge(&peer);
+  return "OK".to_string();
+}
 let target = item.try_get_string("target").unwrap_or_default();
 if target.is_empty() || target.len() > 64 { panic!("bad target"); }
 row.put_string("ev", &ev);
