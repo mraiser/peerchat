@@ -20,20 +20,20 @@ function day(t){
 function stamp(t){ return !t ? '' : day(t) == 'Today' ? clock(t) : day(t) == 'Yesterday' ? 'Yesterday' : new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
 function store(k, v){ try { if (v === undefined) return JSON.parse(localStorage.getItem('peerchat.' + k)); localStorage.setItem('peerchat.' + k, JSON.stringify(v)); } catch (e) { return null; } }
 
-// A peer's sphere colour: one of the facet hues, the same every time for the same peer.
-var HUES = ['--f-css', '--f-3d', '--f-data', '--f-cmd', '--f-html'];
-function hue(id){ var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return 'var(' + HUES[h % HUES.length] + ')'; }
+// A person's colour (DESIGN.md X.7): one of the eight avatar pairs, a hash of
+// their peer id mod 8, so it's the same every time and in every app. Returns
+// the class (a1-a8) that sets --av and --av-text.
+function hue(id){ var h = 0; id = id || ''; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return 'a' + (h % 8 + 1); }
 function avatar(c, cls){
-  var a = el('span', 'av' + (cls ? ' ' + cls : ''));
-  a.style.setProperty('--hue', hue(c.id));
-  a.textContent = (Array.from((c.name || '?').trim())[0] || '?').toUpperCase();
+  var a = el('span', 'av ' + hue(c.id) + (cls ? ' ' + cls : ''));
+  a.appendChild(el('span', 'ini', (Array.from((c.name || '?').trim())[0] || '?').toUpperCase()));
   if (c.connected) a.appendChild(el('span', 'on'));
   a.setAttribute('aria-hidden', 'true');
   return a;
 }
 
 // All state lives here; the DOM only renders it.
-var S = { chats: [], peer: null, msgs: [], hits: null, query: '', calls: false, find: null, spoiled: {}, bar: null, xfer: {}, uploads: [], filter: 'all', all: null, mtab: 'media' };
+var S = { me: null, chats: [], peer: null, msgs: [], hits: null, query: '', calls: false, find: null, spoiled: {}, bar: null, xfer: {}, uploads: [], filter: 'all', all: null, mtab: 'media' };
 function current(){ for (var i in S.chats) if (S.chats[i].id == S.peer) return S.chats[i]; return null; }
 function chatOf(id){ for (var i in S.chats) if (S.chats[i].id == id) return S.chats[i]; return { id: id, name: id.slice(0, 8), connected: false }; }
 function isMuted(c){ return !!c && (c.mute == -1 || c.mute > Date.now()); }
@@ -129,7 +129,7 @@ function tidyQuotes(box){
   });
 }
 
-// One to three emoji and nothing else: shown big, like Telegram.
+// One to three emoji and nothing else: shown big, as a picture (DESIGN.md X.8).
 var EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[‍️⃣\s#*0-9]|[\u{1F3FB}-\u{1F3FF}]|[\u{E0020}-\u{E007F}])+$/u;
 function bigEmoji(text){
   if (!text || text.length > 40 || !EMOJI_ONLY.test(text) || !/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(text)) return false;
@@ -312,9 +312,8 @@ function find(id, me){ for (var i = 0; i < S.msgs.length; i++) if (S.msgs[i].id 
 function plain(m){ var t = (m.text || '').replace(/\s+/g, ' ').trim(); if (!m.file) return t; var l = { photo: '📷 Photo', video: '🎬 Video', voice: '🎤 Voice message', round: '⏺ Video message', bg: '🖼 Chat background', sticker: '✨ Sticker' }[m.file.kind] || '📄 ' + m.file.name; return t ? l + ' · ' + t : l; }
 function replyQuote(r){
   var t = find(r.id, r.me), c = current();
-  var q = el('button', 'rq' + (t ? '' : ' gone'));
+  var q = el('button', 'rq ' + hue(r.me ? S.me : S.peer) + (t ? '' : ' gone'));
   q.type = 'button';
-  q.style.setProperty('--hue', r.me ? 'var(--accent)' : hue(S.peer));
   q.appendChild(el('span', 'n', r.me ? 'You' : (c ? c.name : '')));
   q.appendChild(el('span', 'q', t ? plain(t) : 'Deleted message'));
   if (t) q.addEventListener('click', function(e){ e.stopPropagation(); flash(t.id); });
@@ -467,7 +466,7 @@ function roundBlock(m, f){
   b.setAttribute('aria-label', st == 'have' ? 'Play video message' : 'Download video message');
   if (st == 'have') { var v = el('video'); v.preload = 'metadata'; v.playsInline = true; v.src = mediaUrl(f.fid) + '#t=0.1'; b.appendChild(v); }
   b.insertAdjacentHTML('beforeend', '<span class="pl' + (st == 'have' ? '' : ' get') + '"><span>' + ico(st == 'have' ? 'play' : 'dl') + '</span></span>'
-    + '<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48.5" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="304.7" stroke-dashoffset="304.7"/></svg>');
+    + '<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48.5" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="304.7" stroke-dashoffset="304.7"/></svg>'); // design-ok: a progress ring, not an icon
   b.addEventListener('click', function(e){
     e.stopPropagation();
     if (st == 'get' || st == 'failed') return fetchFile(m);
@@ -645,7 +644,7 @@ function renderThread(){
   if (atEnd || S.jump) { box.scrollTop = box.scrollHeight; S.jump = false; }
 }
 
-// Touch screens have no hover and no right-click: a tap on a message opens its menu, as in Telegram.
+// Touch screens have no hover and no right-click: a tap on a message opens its menu.
 q('.thread').addEventListener('click', function(e){
   if (!window.matchMedia('(hover: none)').matches || e.target.closest('a, button, .spoiler, .rx, .rq, video')) return;
   var b = e.target.closest('.msg');
@@ -1431,15 +1430,38 @@ function showFmt(mode){
   fmtEl.setAttribute('aria-label', 'Formatting');
   if (mode == 'link' || mode == 'date') {
     var box = el('div', 'fin');
-    var inp = el('input');
-    if (mode == 'link') { inp.placeholder = 'https://…'; inp.setAttribute('aria-label', 'Link address'); }
-    else { inp.type = 'datetime-local'; inp.setAttribute('aria-label', 'Date and time'); var d = new Date(Date.now() + 864e5); d.setMinutes(0, 0, 0); inp.value = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); }
+    var inp = el('input'), tin = null, go;
     var ok = el('button', 'btn pri', mode == 'link' ? 'Add link' : 'Add date'); ok.type = 'button';
-    box.appendChild(inp); box.appendChild(ok); fmtEl.appendChild(box);
-    var go = function(){ mode == 'link' ? addLink(inp.value) : addDate(inp.value); };
+    box.appendChild(inp);
+    if (mode == 'link') {
+      inp.placeholder = 'https://…'; inp.setAttribute('aria-label', 'Link address');
+      go = function(){ addLink(inp.value); };
+    }
+    else {
+      // Two plain fields, no browser date picker (DESIGN.md X.11): the date
+      // takes 2026-12-18, 18 dec, 18.12 or tomorrow; ↑ ↓ step a day or an hour.
+      var when = new Date(Date.now() + 864e5); when.setMinutes(0, 0, 0);
+      inp.className = 'd'; inp.setAttribute('aria-label', 'Date'); inp.autocomplete = 'off';
+      tin = el('input', 't'); tin.setAttribute('aria-label', 'Time'); tin.autocomplete = 'off'; tin.placeholder = '18:00';
+      box.appendChild(tin);
+      var showDay = function(){ inp.value = inp.dataset.shown = when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); inp.classList.remove('bad'); };
+      var showTime = function(){ tin.value = pad2(when.getHours()) + ':' + pad2(when.getMinutes()); tin.classList.remove('bad'); };
+      showDay(); showTime();
+      var read = function(){
+        var d = inp.value == inp.dataset.shown ? when : parseDay(inp.value), t = parseTime(tin.value);
+        inp.classList.toggle('bad', !d); tin.classList.toggle('bad', !t);
+        if (!d || !t) return null;
+        var r = new Date(d.getFullYear(), d.getMonth(), d.getDate(), t[0], t[1]);
+        when = r; return r;
+      };
+      inp.addEventListener('keydown', function(e){ if (e.key != 'ArrowUp' && e.key != 'ArrowDown') return; e.preventDefault(); read(); when.setDate(when.getDate() + (e.key == 'ArrowUp' ? 1 : -1)); showDay(); });
+      tin.addEventListener('keydown', function(e){ if (e.key != 'ArrowUp' && e.key != 'ArrowDown') return; e.preventDefault(); read(); when.setHours(when.getHours() + (e.key == 'ArrowUp' ? 1 : -1)); showDay(); showTime(); });
+      go = function(){ var r = read(); if (r) addDate(r.getFullYear() + '-' + pad2(r.getMonth() + 1) + '-' + pad2(r.getDate()) + 'T' + pad2(r.getHours()) + ':' + pad2(r.getMinutes())); };
+    }
+    box.appendChild(ok); fmtEl.appendChild(box);
     ok.addEventListener('mousedown', function(e){ e.preventDefault(); go(); });
-    inp.addEventListener('keydown', function(e){ if (e.key == 'Enter') { e.preventDefault(); go(); } if (e.key == 'Escape') { e.preventDefault(); e.stopPropagation(); hideFmt(); restoreRange(); } });
-    setTimeout(function(){ inp.focus(); }, 0);
+    [inp, tin].forEach(function(f){ if (f) f.addEventListener('keydown', function(e){ if (e.key == 'Enter') { e.preventDefault(); go(); } if (e.key == 'Escape') { e.preventDefault(); e.stopPropagation(); hideFmt(); restoreRange(); } }); });
+    setTimeout(function(){ inp.focus(); if (tin) inp.select(); }, 0);
   }
   else {
     fmtEl.innerHTML = '<button class="ib" data-f="b" title="Bold (Ctrl+B)"><b>B</b></button>'
@@ -1464,8 +1486,9 @@ function showFmt(mode){
   fmtEl.style.left = x + 'px';
   fmtEl.style.top = Math.max(8, r.top - rr.top - fmtEl.offsetHeight - 8) + 'px';
 }
-document.addEventListener('selectionchange', function(){
-  if (fmtEl && fmtEl.contains(document.activeElement)) return;
+document.addEventListener('selectionchange', function(e){
+  // the bar's own fields (filling the date ones fires this too) aren't the message box
+  if (fmtEl && (fmtEl.contains(document.activeElement) || fmtEl.contains(e.target))) return;
   if (document.activeElement == input) showFmt();
   else if (!fmtEl || !fmtEl.querySelector('input')) hideFmt();
 });
@@ -1521,6 +1544,43 @@ function addLink(u){
   if (!u) return restoreRange();
   wrapSel(function(){ var a = el('a'); a.href = u; return a; }, function(n){ return n.tagName == 'A'; });
 }
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+// A typed date: 2026-12-18, 18.12.2026, 18 dec, dec 18 2026, today, tomorrow.
+// Month names in English or the browser's language. No year: the next one to come.
+function parseDay(v){
+  v = (v || '').trim().toLowerCase().replace(/,/g, ' ');
+  var now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var rel = { today: 0, tomorrow: 1, yesterday: -1 }[v];
+  if (rel != null) return new Date(today.getFullYear(), today.getMonth(), today.getDate() + rel);
+  var y, m, d, x;
+  if ((x = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v))) { y = +x[1]; m = +x[2] - 1; d = +x[3]; }
+  else if ((x = /^(\d{1,2})\.(\d{1,2})\.?(\d{2,4})?$/.exec(v))) { d = +x[1]; m = +x[2] - 1; y = x[3] ? +x[3] : null; }
+  else {
+    var words = v.match(/\p{L}+/gu) || [], nums = (v.match(/\d+/g) || []).map(Number);
+    m = -1;
+    words.forEach(function(w){ for (var i = 0; i < 12 && m < 0; i++) MONTHS[i].forEach(function(n){ if (m < 0 && w.length >= 3 && n.indexOf(w.slice(0, 3)) == 0) m = i; }); });
+    nums.forEach(function(n){ if (n > 31) y = n; else if (d == null) d = n; });
+    if (m < 0 || d == null) return null;
+  }
+  if (y != null && y < 100) y += 2000;
+  var r = new Date(y == null ? today.getFullYear() : y, m, d);
+  if (r.getMonth() != m || r.getDate() != d) return null;
+  if (y == null && r < today) r.setFullYear(r.getFullYear() + 1);
+  return r;
+}
+var MONTHS = (function(){
+  var out = [];
+  for (var i = 0; i < 12; i++) out.push([undefined, 'en'].map(function(l){ return new Date(2026, i, 1).toLocaleString(l, { month: 'long' }).toLowerCase(); }));
+  return out;
+})();
+// A typed time: 18, 18:30, 1830, 6pm, 6:30 pm. Returns [hours, minutes].
+function parseTime(v){
+  var x = /^(\d{1,2})(?::?(\d{2}))?\s*([ap])?\.?m?\.?$/.exec((v || '').trim().toLowerCase());
+  if (!x) return null;
+  var h = +x[1], mi = x[2] ? +x[2] : 0;
+  if (x[3]) { if (h < 1 || h > 12) return null; h = h % 12 + (x[3] == 'p' ? 12 : 0); }
+  return h < 24 && mi < 60 ? [h, mi] : null;
+}
 function addDate(v){
   hideFmt();
   var d = new Date(v);
@@ -1568,7 +1628,7 @@ function setBar(kind, m){
   bar.hidden = false;
   q('.cbar-ic use').setAttribute('href', '#pc-i-' + (kind == 'edit' ? 'edit' : 'reply'));
   var rq = q('.rq', bar);
-  rq.style.setProperty('--hue', kind == 'edit' || m.me ? 'var(--accent)' : hue(S.peer));
+  rq.className = 'rq ' + (kind == 'edit' ? 'mode' : hue(m.me ? S.me : S.peer));
   q('.n', rq).textContent = kind == 'edit' ? 'Editing' : 'Reply to ' + (m.me ? 'yourself' : (c ? c.name : ''));
   q('.q', rq).textContent = plain(m);
 }
@@ -1779,7 +1839,7 @@ function startRec(){
     } catch (e) {}
     if (video) {
       var pv = el('div', 'camprev'), v = el('video'); v.muted = true; v.playsInline = true; v.autoplay = true; v.srcObject = stream; pv.appendChild(v);
-      pv.insertAdjacentHTML('beforeend', '<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48.5" fill="none" stroke="var(--danger)" stroke-width="3" stroke-dasharray="304.7" stroke-dashoffset="304.7"/></svg>');
+      pv.insertAdjacentHTML('beforeend', '<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48.5" fill="none" stroke="var(--danger)" stroke-width="3" stroke-dasharray="304.7" stroke-dashoffset="304.7"/></svg>'); // design-ok: a progress ring, not an icon
       root.appendChild(pv); rec.preview = pv;
     }
     q('.cmp').hidden = true; q('.rec').hidden = false; q('.mic').classList.add('live'); q('.mic').hidden = false;
@@ -1972,6 +2032,8 @@ function subscribe(){
 }
 
 me.ready = function(){
+  // this device's peer id: its own colour in reply quotes
+  json('../peer/info', '', function(r){ if (r && r.status == 'ok' && r.data && r.data.uuid) { S.me = r.data.uuid; if (S.peer) renderThread(); } });
   loadChats();
   subscribe();
   checkCalls();
