@@ -14,5 +14,6 @@ if !dup {
   append(&peer, &row);
   touch(&peer, &text, now, 1);
   nudge(&peer);
+  alert(&peer, &text);
 }
 "OK".to_string()

@@ -1,0 +1,1 @@
+{"data":{"attachmentkeynames":["rs"],"desc":"This device's stickers, newest first: [{sid, type, w, h, size, time}].","import":"use ndata::dataarray::DataArray;\nuse crate::peerchat::peerchat::flush::sticker_list;\n","params":[],"returntype":"JSONArray","type":"rust"},"id":"rzmmgs1a2817d8e43pa","readers":[],"time":1797468820219,"username":"system","writers":[]}
