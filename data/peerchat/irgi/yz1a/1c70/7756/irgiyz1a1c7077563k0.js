@@ -9,6 +9,10 @@ function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.cla
 function ico(id, cls){ return '<svg class="i' + (cls ? ' ' + cls : '') + '"><use href="#pc-i-' + id + '"/></svg>'; }
 function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function pad(n){ return n < 10 ? '0' + n : '' + n; }
+// Phones (one pane at a time) are under this width, like the CSS's
+// @media (max-width: 759px). One number for now; later it comes from app.ui.
+var PHONE_PX = 760;
+function isPhone(){ return window.matchMedia('(max-width: ' + (PHONE_PX - 1) + 'px)').matches; }
 function clock(t){ var d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 function day(t){
   var d = new Date(t), now = new Date();
@@ -715,7 +719,7 @@ function open(id, goto){
   loadThread();
   if (!q('.drawer').hidden) renderDrawer();
   syncClaim();
-  if (!goto && window.matchMedia('(min-width: 641px)').matches) { input.focus(); savedRange = null; }
+  if (!goto && !isPhone()) { input.focus(); savedRange = null; }
 }
 
 function back(){
@@ -1111,7 +1115,7 @@ function renderShared(box, sm){
     box.appendChild(ml);
   }
 }
-function jumpTo(m){ if (window.matchMedia('(max-width: 640px)').matches) closeDrawer(); if (!flash(m.id)) toast('That message is older than the last 500; find it in the export.'); }
+function jumpTo(m){ if (isPhone()) closeDrawer(); if (!flash(m.id)) toast('That message is older than the last 500; find it in the export.'); }
 function loadAll(){
   var p = S.peer; if (!p) return;
   send_export(p, function(r){ if (S.peer != p || !r || r.status != 'ok' || !Array.isArray(r.data)) return; S.all = r.data; if (!q('.drawer').hidden) renderDrawer(); });
@@ -1438,8 +1442,8 @@ function showFmt(mode){
       go = function(){ addLink(inp.value); };
     }
     else {
-      // Two plain fields, no browser date picker (DESIGN.md X.11): the date
-      // takes 2026-12-18, 18 dec, 18.12 or tomorrow; ↑ ↓ step a day or an hour.
+      // Two plain fields, no browser date picker (DESIGN.md X.11). What they
+      // accept is in docs/guide.md (Format your text, CHAT-62).
       var when = new Date(Date.now() + 864e5); when.setMinutes(0, 0, 0);
       inp.className = 'd'; inp.setAttribute('aria-label', 'Date'); inp.autocomplete = 'off';
       tin = el('input', 't'); tin.setAttribute('aria-label', 'Time'); tin.autocomplete = 'off'; tin.placeholder = '18:00';
@@ -1545,8 +1549,7 @@ function addLink(u){
   wrapSel(function(){ var a = el('a'); a.href = u; return a; }, function(n){ return n.tagName == 'A'; });
 }
 function pad2(n){ return (n < 10 ? '0' : '') + n; }
-// A typed date: 2026-12-18, 18.12.2026, 18 dec, dec 18 2026, today, tomorrow.
-// Month names in English or the browser's language. No year: the next one to come.
+// A typed date, or null (the formats: docs/guide.md, CHAT-62).
 function parseDay(v){
   v = (v || '').trim().toLowerCase().replace(/,/g, ' ');
   var now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1573,7 +1576,7 @@ var MONTHS = (function(){
   for (var i = 0; i < 12; i++) out.push([undefined, 'en'].map(function(l){ return new Date(2026, i, 1).toLocaleString(l, { month: 'long' }).toLowerCase(); }));
   return out;
 })();
-// A typed time: 18, 18:30, 1830, 6pm, 6:30 pm. Returns [hours, minutes].
+// A typed time as [hours, minutes], or null (docs/guide.md, CHAT-62).
 function parseTime(v){
   var x = /^(\d{1,2})(?::?(\d{2}))?\s*([ap])?\.?m?\.?$/.exec((v || '').trim().toLowerCase());
   if (!x) return null;
