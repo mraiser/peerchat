@@ -293,6 +293,7 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `CHAT-29` | Send a spoiler from A | Hidden on B until clicked | *none* |
 | `CHAT-30` | Send a **Date** from A; set B's time zone to a different one | B shows the same moment in its own time zone | *none* |
 | `CHAT-31` | Copy bold text from another page; paste it in the box | It arrives as plain text | *none* |
+| `CHAT-62` | Select text, press **Date**, type `24 dec` and `6pm`, press ↑ in the time, then **Add date**; then type `31 feb` | The text becomes 24 Dec, 19:00; `31 feb` gets a red outline and nothing is added | *none* |
 | `CHAT-32` | Right-click a message; click its ⌄; tap it in touch emulation | The message menu opens each time | *none* |
 | `CHAT-33` | **Reply** to one of B's messages from A; click the quote on B | B's message is quoted; clicking the quote highlights the original | *none* |
 | `CHAT-34` | On A, press ↑ in an empty box, change the text, send | The last text message changes on both A and B, marked "edited" | *none* |
