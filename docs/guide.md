@@ -52,10 +52,16 @@ Select text in the **Message** box. A formatting bar appears above it.
 | **Monospace** | Ctrl+Shift+M | Fixed-width text, for code |
 | **Spoiler** | Ctrl+Shift+P | Hides the text until the reader clicks it |
 | **Link** | Ctrl+K | Turns the text into a link. Type the address and press **Add link** |
-| **Date** | | Turns the text into a date and time. Each reader sees it in their own time zone |
+| **Date** | | Turns the text into a date and time. Type them and press **Add date**. Each reader sees it in their own time zone |
 | **Clear formatting** | Ctrl+Shift+N | Removes all formatting from the selection |
 
 On a Mac, use Cmd instead of Ctrl. Links can start with `https://`, `http://` or `mailto:`. Pasted text arrives without its formatting.
+
+**Date** has two fields:
+
+- **Date:** `2026-12-18`, `18.12.2026`, `18.12`, `18 dec`, `dec 18 2026`, `today` or `tomorrow`. Month names work in English or your browser's language. Without a year, it's the next one to come.
+- **Time:** `18`, `18:30`, `1830`, `6pm` or `6:30 pm`.
+- ↑ and ↓ move the date by a day and the time by an hour. A field Peerchat can't read gets a red outline.
 
 ### Reply, edit, react and delete
 
@@ -253,6 +259,7 @@ Formatting
 - `CHAT-29` A spoiler stays hidden until the reader clicks it.
 - `CHAT-30` A date shows in the reader's own time zone.
 - `CHAT-31` Pasted text arrives as plain text.
+- `CHAT-62` The **Date** fields take a typed date (`2026-12-18`, `18 dec`, `tomorrow`) and time (`18:30`, `6pm`); ↑ ↓ step a day or an hour; a field that can't be read gets a red outline.
 
 Reply, edit, react, delete
 
