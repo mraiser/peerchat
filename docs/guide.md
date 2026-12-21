@@ -136,7 +136,7 @@ Your stickers are kept on your device only. When you send one, the other person 
 
 A muted chat gets no pop-ups or notifications. Its messages still arrive, and the unread badge still counts them.
 
-To turn off message alerts for all chats, open Settings → Alerts and turn off **New messages**. ⚙ **Peerchat settings** has a link there: **Alerts for all apps**.
+To turn off message alerts for all chats, open the bell, then ⚙ **Alert settings**, and turn off **New messages**. ⚙ **Peerchat settings** has a link there: **Alerts for all apps**.
 
 ### Change the background
 
@@ -245,7 +245,7 @@ Alerts
 - `CHAT-21` A new message raises an alert with the sender's name and the message, on any open Newbound page with ⌂, or as a system notification when you can't see Newbound.
 - `CHAT-22` Clicking the alert opens Peerchat at that conversation.
 - `CHAT-23` No alert appears for the conversation that's open in a tab you can see.
-- `CHAT-24` Settings → Alerts → **New messages** turns the alerts on or off. It's on by default.
+- `CHAT-24` **New messages** in **Alert settings** (under the bell) turns the alerts on or off. It's on by default.
 
 Everywhere else
 
@@ -349,6 +349,6 @@ Older Peerchat
 | "Peerchat may not use the microphone" (or camera) | Allow it in your browser's site settings and try again. |
 | "Your browser blocked the Calls tab" | Allow pop-ups for Peerchat and press **Call** again. |
 | "That message is older than the last 500; find it in the export." | Export the chat from **Chat info** and look there. |
-| No alert for a new message | Check Settings → Alerts → **New messages**, and **Alerts for this chat** in **Chat info**. There's no alert for the conversation you have open. |
+| No alert for a new message | Check **New messages** in **Alert settings**, under the bell, and **Alerts for this chat** in **Chat info**. There's no alert for the conversation you have open. |
 | ✓ doesn't appear, but the other side has the message | Click another peer, then click this peer again, or reload the page. |
 | You're sent to the sign-in page | Sign in as an admin on this device. |

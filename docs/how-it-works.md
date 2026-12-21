@@ -203,7 +203,7 @@ No outside server is used.
 
 | Setting | Where | Default | Changes |
 |---|---|---|---|
-| `peerchat.message` (Settings → Alerts → **New messages**) | Newbound Alerts | on | Raises an alert for each new incoming message |
+| `peerchat.message` (**New messages** in **Alert settings**, under the bell) | Newbound Alerts | on | Raises an alert for each new incoming message |
 | **Alerts for this chat** (`mute`) | `peerchat_state`, this device | on (0) | `-1` mutes until turned back on; a time in ms mutes until then |
 | **Chat background** (`bg`) | `peerchat_state`, this device | none | `""`, `dots`, `dusk`, `lake`, `pine` or `photo` |
 | **Disappearing messages** (`ttl`) | `peerchat_state`, both devices | off (0) | Seconds before new messages are removed |
@@ -285,7 +285,7 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `CHAT-21` | On B, open another app with ⌂; send from A. Then hide B's browser and send again | A pop-up with A's name and the text; then a system notification | *none* |
 | `CHAT-22` | Click the alert | Peerchat opens at A's conversation | *none* |
 | `CHAT-23` | On B, open A's conversation in a visible tab; send from A | No pop-up or notification for it | *none* |
-| `CHAT-24` | On B, turn off Settings → Alerts → **New messages**; send from A | No alert; the message still arrives | *none* |
+| `CHAT-24` | On B, turn off **New messages** in **Alert settings** (under the bell); send from A | No alert; the message still arrives | *none* |
 | `CHAT-25` | Open Peerchat at 390 px wide; click a peer; press ‹ | One pane at a time; ‹ returns to the list | *none* |
 | `CHAT-26` | Open `/peerchat/index.html#<B's id>` | B's conversation opens; nothing is sent | *none* |
 | `CHAT-27` | Press ⌂; then sign out and open Peerchat | Applications opens; then the sign-in page | *none* |
