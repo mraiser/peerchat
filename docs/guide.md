@@ -52,10 +52,16 @@ Select text in the **Message** box. A formatting bar appears above it.
 | **Monospace** | Ctrl+Shift+M | Fixed-width text, for code |
 | **Spoiler** | Ctrl+Shift+P | Hides the text until the reader clicks it |
 | **Link** | Ctrl+K | Turns the text into a link. Type the address and press **Add link** |
-| **Date** | | Turns the text into a date and time. Each reader sees it in their own time zone |
+| **Date** | | Turns the text into a date and time. Type them and press **Add date**. Each reader sees it in their own time zone |
 | **Clear formatting** | Ctrl+Shift+N | Removes all formatting from the selection |
 
 On a Mac, use Cmd instead of Ctrl. Links can start with `https://`, `http://` or `mailto:`. Pasted text arrives without its formatting.
+
+**Date** has two fields:
+
+- **Date:** `2026-12-18`, `18.12.2026`, `18.12`, `18 dec`, `dec 18 2026`, `today` or `tomorrow`. Month names work in English or your browser's language. Without a year, it's the next one to come.
+- **Time:** `18`, `18:30`, `1830`, `6pm` or `6:30 pm`.
+- ↑ and ↓ move the date by a day and the time by an hour. A field Peerchat can't read gets a red outline.
 
 ### Reply, edit, react and delete
 
@@ -130,7 +136,7 @@ Your stickers are kept on your device only. When you send one, the other person 
 
 A muted chat gets no pop-ups or notifications. Its messages still arrive, and the unread badge still counts them.
 
-To turn off message alerts for all chats, open Settings → Alerts and turn off **New messages**. ⚙ **Peerchat settings** has a link there: **Alerts for all apps**.
+To turn off message alerts for all chats, open the bell, then ⚙ **Alert settings**, and turn off **New messages**. ⚙ **Peerchat settings** has a link there: **Alerts for all apps**.
 
 ### Change the background
 
@@ -239,7 +245,7 @@ Alerts
 - `CHAT-21` A new message raises an alert with the sender's name and the message, on any open Newbound page with ⌂, or as a system notification when you can't see Newbound.
 - `CHAT-22` Clicking the alert opens Peerchat at that conversation.
 - `CHAT-23` No alert appears for the conversation that's open in a tab you can see.
-- `CHAT-24` Settings → Alerts → **New messages** turns the alerts on or off. It's on by default.
+- `CHAT-24` **New messages** in **Alert settings** (under the bell) turns the alerts on or off. It's on by default.
 
 Everywhere else
 
@@ -253,6 +259,7 @@ Formatting
 - `CHAT-29` A spoiler stays hidden until the reader clicks it.
 - `CHAT-30` A date shows in the reader's own time zone.
 - `CHAT-31` Pasted text arrives as plain text.
+- `CHAT-62` The **Date** fields take a typed date (`2026-12-18`, `18 dec`, `tomorrow`) and time (`18:30`, `6pm`); ↑ ↓ step a day or an hour; a field that can't be read gets a red outline.
 
 Reply, edit, react, delete
 
@@ -342,6 +349,6 @@ Older Peerchat
 | "Peerchat may not use the microphone" (or camera) | Allow it in your browser's site settings and try again. |
 | "Your browser blocked the Calls tab" | Allow pop-ups for Peerchat and press **Call** again. |
 | "That message is older than the last 500; find it in the export." | Export the chat from **Chat info** and look there. |
-| No alert for a new message | Check Settings → Alerts → **New messages**, and **Alerts for this chat** in **Chat info**. There's no alert for the conversation you have open. |
+| No alert for a new message | Check **New messages** in **Alert settings**, under the bell, and **Alerts for this chat** in **Chat info**. There's no alert for the conversation you have open. |
 | ✓ doesn't appear, but the other side has the message | Click another peer, then click this peer again, or reload the page. |
 | You're sent to the sign-in page | Sign in as an admin on this device. |
