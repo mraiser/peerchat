@@ -119,7 +119,7 @@ Click the button once, without holding it, to switch between voice and video. A 
 1. Press the smiley (**Emoji**) button and open the **Stickers** tab.
 2. Click a sticker to send it.
 
-To add a sticker, press **+** and pick a PNG, JPEG, WebP or GIF picture of 1 MB or less. Or choose **Add to stickers** on a photo or sticker someone sent you. Right-click a sticker to remove it.
+To add a sticker, press **+** and pick a PNG, JPEG, WebP or GIF picture of 1 MB or less. Or choose **Add to stickers** on a photo or sticker someone sent you. Right-click a sticker to remove it; the note that pops up has **Undo** for 5 seconds.
 
 Your stickers are kept on your device only. When you send one, the other person gets a copy in the chat, and can add it to their own stickers.
 
@@ -287,7 +287,7 @@ Voice and video messages
 Stickers
 
 - `CHAT-46` The **Stickers** tab of the **Emoji** button lists this device's stickers. Clicking one sends it.
-- `CHAT-47` **+** adds a PNG, JPEG, WebP or GIF picture of 1 MB or less. **Add to stickers** adds a photo or sticker from a chat. Right-clicking a sticker removes it.
+- `CHAT-47` **+** adds a PNG, JPEG, WebP or GIF picture of 1 MB or less. **Add to stickers** adds a photo or sticker from a chat. Right-clicking a sticker removes it, with **Undo** for 5 seconds.
 
 Search
 

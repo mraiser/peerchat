@@ -430,6 +430,10 @@
 
 /* toast */
 .pc .toast { position: absolute; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-radius: 10px; background: var(--panel-3); border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(0,0,0,.6); font-size: 13px; max-width: calc(100% - 32px); }
+.pc .toast.has-act { padding: 4px 6px 4px 16px; } /* design-ok: a toast's right side is 6 px (DESIGN.md spacing table) */
+.pc .toast .act { height: 28px; padding: 0 12px; border-radius: 8px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 500; cursor: pointer; }
+.pc .toast .act:hover { background: var(--accent-tint); }
+.pc .toast .act:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 
 /* touch: a tap opens the message menu, so no hover button */
 @media (hover: none) { .pc .msg .chev, .pc .msg::after { display: none; } }
