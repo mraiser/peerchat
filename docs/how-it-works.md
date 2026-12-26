@@ -309,7 +309,7 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `CHAT-44` | Hold the record button in video mode for over 60 s | Recording stops and sends at 60 s | *none* |
 | `CHAT-45` | Open Peerchat over plain `http` from another device; press the record button | "Recording needs a secure page (https or this device itself)…" | *none* |
 | `CHAT-46` | Add a sticker on A; send it to B | B gets it as a sticker; B's own **Stickers** tab is unchanged | *none* |
-| `CHAT-47` | Add a 2 MB PNG as a sticker; add a photo from the chat with **Add to stickers**; right-click a sticker | The 2 MB picture is refused; the photo is added; the right-click removes it | *none* |
+| `CHAT-47` | Add a 2 MB PNG as a sticker; add a photo from the chat with **Add to stickers**; right-click a sticker | The 2 MB picture is refused; the photo is added; the right-click takes it out at once and shows "Sticker removed." with **Undo**; Undo puts it back in its place; with no Undo it is gone from the device after 5 s, or when the page closes sooner | *none* |
 | `CHAT-48` | Press /; type one letter, then a word from a message in another chat | Nothing for one letter; the word finds the message; clicking opens it | *none* |
 | `CHAT-49` | Search a word that is in a text message and a file name; switch the filters | **All** shows both; **Files** shows only the file | *none* |
 | `CHAT-50` | In a chat, press the magnifier and search a word used 3 times | "3 of 3"; the arrows step through them | *none* |
