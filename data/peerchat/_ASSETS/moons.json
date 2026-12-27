@@ -1,0 +1,16 @@
+{
+ "moons": [
+  {
+   "moon": "peerchat.chats",
+   "name": "Chats",
+   "what": "Unread chats from them to you. Already on this device; they aren't asked.",
+   "cmd": "moon",
+   "scope": "local",
+   "color": "moon-chats",
+   "icon": [
+    "M4 5h16v11h-9l-5 4v-4H4Z"
+   ],
+   "open": "../peerchat/index.html#{peer}"
+  }
+ ]
+}
