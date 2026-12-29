@@ -1,0 +1,1457 @@
+{
+ "source": "this checkout (06b22192ee)",
+ "taken": "2026-12-29 18:12:13",
+ "tasks": {
+  "empty": "pass",
+  "help": "pass",
+  "keyboard": "pass",
+  "phone-empty": "pass",
+  "signed-out": "pass",
+  "non-admin": "pass",
+  "old-newbound": "pass",
+  "no-ui-ready": "pass",
+  "theme-tabs": "fail",
+  "settings": "pass",
+  "stickers-own": "pass",
+  "chat": "pass",
+  "deep-link": "pass",
+  "phone-chat": "pass",
+  "compose": "pass",
+  "edit-reply-delete": "pass",
+  "files": "pass",
+  "sticker-send": "pass",
+  "search": "pass",
+  "chat-info": "pass",
+  "clear": "pass",
+  "peer-mixed": "skipped",
+  "theme-follows-person": "fail"
+ },
+ "calls": {
+  "clear": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "app.away(@via=exec,seq=0)",
+   "peerchat.history(@via=exec,peer=<uuid>)",
+   "peerchat.post(@via=exec,ents=list,peer=<uuid>,reply=,text=to be cleared)",
+   "peerchat.export(@via=exec,peer=<uuid>)",
+   "peerchat.clear(@via=exec,everyone=True,peer=<uuid>)"
+  ],
+  "files": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "app.away(@via=exec,seq=0)",
+   "peerchat.history(@via=exec,peer=<uuid>)",
+   "peerchat.upload()",
+   "peerchat.attach(@via=exec,ents=list,file=dict,peer=<uuid>,reply=,text=,uid=umy8sagvdl400hnayx)",
+   "peerchat.attach(@via=exec,ents=list,file=dict,peer=<uuid>,reply=,text=two things,uid=umy8sagvdummk2ri5x)",
+   "peerchat.media(dl=0,fid=1a2c223cff594e41,peer=<uuid>)",
+   "peerchat.export(@via=exec,peer=<uuid>)",
+   "peerchat.unfile(@via=exec,id=1a2c223cff5-94e4-1,peer=<uuid>)"
+  ],
+  "sticker-send": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "app.away(@via=exec,seq=0)",
+   "peerchat.history(@via=exec,peer=<uuid>)",
+   "peerchat.stickers(@via=exec)",
+   "peerchat.upload()",
+   "peerchat.sticker_add(@via=exec,h=96,mime=image/webp,uid=stmy8sanicabf3ar,w=96)",
+   "peerchat.sticker(sid=1a2c223f18894e42,v=<time>)",
+   "peerchat.send_sticker(@via=exec,peer=<uuid>,reply=,sid=1a2c223f18894e42)",
+   "peerchat.media(dl=0,fid=1a2c223f45d94e43,peer=<uuid>)",
+   "app.since(@via=exec,seq=0)"
+  ],
+  "search": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "app.away(@via=exec,seq=0)",
+   "peerchat.history(@via=exec,peer=<uuid>)",
+   "peerchat.post(@via=exec,ents=list,peer=<uuid>,reply=,text=apple pie recipe)",
+   "peerchat.post(@via=exec,ents=list,peer=<uuid>,reply=,text=banana bread)",
+   "peerchat.post(@via=exec,ents=list,peer=<uuid>,reply=,text=apple crumble)",
+   "app.since(@via=exec,seq=0)",
+   "peerchat.search(@via=exec,query=banana)"
+  ],
+  "chat-info": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "app.away(@via=exec,seq=0)",
+   "peerchat.history(@via=exec,peer=<uuid>)",
+   "peerchat.post(@via=exec,ents=list,peer=<uuid>,reply=,text=before the timer)",
+   "peerchat.export(@via=exec,peer=<uuid>)",
+   "peerchat.chat_settings(@via=exec,peer=<uuid>,settings=dict)",
+   "peerchat.set_ttl(@via=exec,peer=<uuid>,ttl=<number>)"
+  ],
+  "empty": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "app.away(@via=exec,seq=0)"
+  ],
+  "help": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "app.away(@via=exec,seq=0)"
+  ],
+  "keyboard": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "app.away(@via=exec,seq=0)"
+  ],
+  "no-ui-ready": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "app.away(@via=exec,seq=0)"
+  ],
+  "non-admin": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)"
+  ],
+  "old-newbound": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "app.away(@via=exec,seq=0)"
+  ],
+  "phone-empty": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "app.away(@via=exec,seq=0)"
+  ],
+  "signed-out": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)"
+  ],
+  "theme-tabs": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "app.away(@via=exec,seq=0)",
+   "app.since(@via=exec,seq=0)"
+  ],
+  "edit-reply-delete": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "app.away(@via=exec,seq=0)",
+   "peerchat.history(@via=exec,peer=<uuid>)",
+   "peerchat.post(@via=exec,ents=list,peer=<uuid>,reply=,text=first draft)",
+   "peerchat.post(@via=exec,ents=list,peer=<uuid>,reply=1a2c223901a-929c-0,text=a reply)",
+   "peerchat.edit(@via=exec,ents=list,id=1a2c223901a-929c-0,peer=<uuid>,text=final words)",
+   "peerchat.delete(@via=exec,everyone=True,ids=list,peer=<uuid>)"
+  ],
+  "chat": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "app.away(@via=exec,seq=0)",
+   "peerchat.history(@via=exec,peer=<uuid>)",
+   "peerchat.post(@via=exec,ents=list,peer=<uuid>,reply=,text=Hello from A)",
+   "peerchat.post(@via=exec,ents=list,peer=<uuid>,reply=,text=Second one)",
+   "app.since(@via=exec,seq=0)"
+  ],
+  "compose": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "app.away(@via=exec,seq=0)",
+   "peerchat.history(@via=exec,peer=<uuid>)",
+   "peerchat.post(@via=exec,ents=list,peer=<uuid>,reply=,text=line one\nline two)",
+   "peerchat.post(@via=exec,ents=list,peer=<uuid>,reply=,text=strong words)",
+   "peerchat.react(@via=exec,emoji=👍,id=1a2c2236141-8ce3-4,peer=<uuid>)"
+  ],
+  "deep-link": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "peerchat.history(@via=exec,peer=<uuid>)",
+   "app.away(@via=exec,seq=0)"
+  ],
+  "phone-chat": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "app.away(@via=exec,seq=0)",
+   "peerchat.history(@via=exec,peer=<uuid>)",
+   "peerchat.post(@via=exec,ents=list,peer=<uuid>,reply=,text=From a phone)",
+   "peerchat.export(@via=exec,peer=<uuid>)"
+  ],
+  "settings": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "app.away(@via=exec,seq=0)"
+  ],
+  "stickers-own": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "app.away(@via=exec,seq=0)",
+   "peerchat.upload()",
+   "peerchat.sticker_add(@via=exec,h=64,mime=image/webp,uid=stmy8s92iva3l457,w=64)"
+  ],
+  "theme-follows-person": [
+   "app.read(id=controls,lib=peerchat)",
+   "app.read(id=<record id>,lib=peerchat)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.info()",
+   "peerchat.chats(@via=exec)",
+   "peerchat.sub:MESSAGE()",
+   "peer.sub:UPDATE()",
+   "app.away(@via=exec,seq=0)"
+  ]
+ },
+ "screens": {
+  "clear/confirm": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “B B You: to be cleared 18:12”",
+   "listitem “B B You: to be cleared 18:12”",
+   "button “B B online”",
+   "button “Search in this chat”",
+   "button “Chat info”",
+   "log “Today to be cleared 18:12”",
+   "button “Attach”",
+   "textbox “Message”",
+   "button “Emoji”",
+   "button “Record a voice message”",
+   "button “Close chat info”",
+   "button “Open in Peers”",
+   "button “Media 0”",
+   "button “Files 0”",
+   "button “Links 0”",
+   "button “Alerts for this chat On”",
+   "link “Alerts for all apps”",
+   "button “Background: None”",
+   "button “Background: Dots”",
+   "button “Background: Dusk”",
+   "button “Background: Lake”",
+   "button “Background: Pine”",
+   "button “Choose a photo”",
+   "checkbox “When I choose a photo, suggest it to B too”",
+   "combobox “Disappearing messages”",
+   "button “Text only (.txt)”",
+   "button “With media (.zip)”",
+   "textbox “Type the chat name to confirm”",
+   "checkbox “Also ask B’s device to clear its copy”",
+   "button “Cancel”",
+   "button “Clear history” (disabled)"
+  ],
+  "files/info-files": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “B B You: 📷 Photo · two things 18:10”",
+   "listitem “B B You: 📷 Photo · two things 18:10”",
+   "button “B B online”",
+   "button “Search in this chat”",
+   "button “Chat info”",
+   "log “Today TXT notes.txt 23 B · sent 18:10 two things 18:10”",
+   "button “TXT”",
+   "button “square.png”",
+   "button “Attach”",
+   "textbox “Message”",
+   "button “Emoji”",
+   "button “Record a voice message”",
+   "button “Close chat info”",
+   "button “Open in Peers”",
+   "button “Media 1”",
+   "button “Files 1”",
+   "button “Links 0”",
+   "button “TXT notes.txt 23 B · 18:10”",
+   "button “Alerts for this chat On”",
+   "link “Alerts for all apps”",
+   "button “Background: None”",
+   "button “Background: Dots”",
+   "button “Background: Dusk”",
+   "button “Background: Lake”",
+   "button “Background: Pine”",
+   "button “Choose a photo”",
+   "checkbox “When I choose a photo, suggest it to B too”",
+   "combobox “Disappearing messages”",
+   "button “Text only (.txt)”",
+   "button “With media (.zip)”",
+   "button “Clear chat history”"
+  ],
+  "files/sent-files": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “B B You: 📷 Photo · two things 18:10”",
+   "listitem “B B You: 📷 Photo · two things 18:10”",
+   "button “B B online”",
+   "button “Search in this chat”",
+   "button “Chat info”",
+   "log “Today TXT notes.txt 23 B · sent 18:10 two things 18:10”",
+   "button “TXT”",
+   "button “square.png”",
+   "button “Attach”",
+   "textbox “Message”",
+   "button “Emoji”",
+   "button “Record a voice message”"
+  ],
+  "files/sheet": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “B B No messages yet”",
+   "listitem “B B No messages yet”",
+   "button “B B online”",
+   "button “Search in this chat”",
+   "button “Chat info”",
+   "log “No messages yet. Say hello.”",
+   "button “Attach”",
+   "textbox “Message”",
+   "button “Emoji”",
+   "button “Record a voice message”",
+   "dialog “Send 2 files to B square.png 3 KB TXT notes.txt 23 B Cancel Send”",
+   "textbox “Caption”",
+   "button “Cancel”",
+   "button “Send”"
+  ],
+  "sticker-send/removed": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “B B You: ✨ Sticker 18:11”",
+   "listitem “B B You: ✨ Sticker 18:11”",
+   "button “B B online”",
+   "button “Search in this chat”",
+   "button “Chat info”",
+   "log “Today TXT notes.txt 23 B · sent 18:10 3 KB two things 18:10 18:11”",
+   "button “TXT”",
+   "button “3 KB”",
+   "button “Attach”",
+   "textbox “Message”",
+   "button “Emoji”",
+   "button “Record a voice message”",
+   "dialog “Emoji Stickers No stickers yet. Add a picture with +, or choose “Add to stickers” on a photo or sticker in a chat. Right”",
+   "tablist “Emoji Stickers”",
+   "tab “Emoji”",
+   "tab “Stickers”",
+   "button “Add a sticker”",
+   "status “Sticker removed. Undo”",
+   "button “Undo”"
+  ],
+  "sticker-send/stickers": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “B B You: 📷 Photo · two things 18:10”",
+   "listitem “B B You: 📷 Photo · two things 18:10”",
+   "button “B B online”",
+   "button “Search in this chat”",
+   "button “Chat info”",
+   "log “Today TXT notes.txt 23 B · sent 18:10 3 KB two things 18:10”",
+   "button “TXT”",
+   "button “3 KB”",
+   "button “Attach”",
+   "textbox “Message”",
+   "button “Emoji”",
+   "button “Record a voice message”",
+   "dialog “Emoji Stickers”",
+   "tablist “Emoji Stickers”",
+   "tab “Emoji”",
+   "tab “Stickers”",
+   "button “Add a sticker”",
+   "button “Sticker”",
+   "status “Added to your stickers.”"
+  ],
+  "search/find-in-chat": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “B B You: apple crumble 18:11”",
+   "listitem “B B You: apple crumble 18:11”",
+   "textbox “Search in this chat”",
+   "button “Older match”",
+   "button “Newer match”",
+   "button “Close search”",
+   "log “Today apple pie recipe 18:11 banana bread 18:11 apple crumble 18:11”",
+   "button “Attach”",
+   "textbox “Message”",
+   "button “Emoji”",
+   "button “Record a voice message”"
+  ],
+  "search/search": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "button “Clear search”",
+   "list “All Media Files Links Messages B B You: banana bread 18:11”",
+   "button “All”",
+   "button “Media”",
+   "button “Files”",
+   "button “Links”",
+   "button “B B You: banana bread 18:11”"
+  ],
+  "chat-info/dusk": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “B B You: before the timer 18:11”",
+   "listitem “B B You: before the timer 18:11”",
+   "button “B B online”",
+   "button “Search in this chat”",
+   "button “Chat info”",
+   "log “Today before the timer 18:11 You set messages to disappear after 1 day.”",
+   "button “Attach”",
+   "textbox “Message”",
+   "button “Emoji”",
+   "button “Record a voice message”",
+   "status “Exported 1 message.”"
+  ],
+  "chat-info/info-set": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “B B You: before the timer 18:11”",
+   "listitem “B B You: before the timer 18:11”",
+   "button “B B online”",
+   "button “Search in this chat”",
+   "button “Chat info”",
+   "log “Today before the timer 18:11 You set messages to disappear after 1 day.”",
+   "button “Attach”",
+   "textbox “Message”",
+   "button “Emoji”",
+   "button “Record a voice message”",
+   "button “Close chat info”",
+   "button “Open in Peers”",
+   "button “Media 0”",
+   "button “Files 0”",
+   "button “Links 0”",
+   "button “Alerts for this chat Muted until 19:11”",
+   "link “Alerts for all apps”",
+   "button “Background: None”",
+   "button “Background: Dots”",
+   "button “Background: Dusk”",
+   "button “Background: Lake”",
+   "button “Background: Pine”",
+   "button “Choose a photo”",
+   "checkbox “When I choose a photo, suggest it to B too”",
+   "combobox “Disappearing messages”",
+   "button “Text only (.txt)”",
+   "button “With media (.zip)”",
+   "button “Clear chat history”"
+  ],
+  "chat-info/info": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “B B You: before the timer 18:11”",
+   "listitem “B B You: before the timer 18:11”",
+   "button “B B online”",
+   "button “Search in this chat”",
+   "button “Chat info”",
+   "log “Today before the timer 18:11”",
+   "button “Attach”",
+   "textbox “Message”",
+   "button “Emoji”",
+   "button “Record a voice message”",
+   "button “Close chat info”",
+   "button “Open in Peers”",
+   "button “Media 0”",
+   "button “Files 0”",
+   "button “Links 0”",
+   "button “Alerts for this chat On”",
+   "link “Alerts for all apps”",
+   "button “Background: None”",
+   "button “Background: Dots”",
+   "button “Background: Dusk”",
+   "button “Background: Lake”",
+   "button “Background: Pine”",
+   "button “Choose a photo”",
+   "checkbox “When I choose a photo, suggest it to B too”",
+   "combobox “Disappearing messages”",
+   "button “Text only (.txt)”",
+   "button “With media (.zip)”",
+   "button “Clear chat history”"
+  ],
+  "empty/empty": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “”",
+   "link “Peers”"
+  ],
+  "keyboard/focus-settings": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “”",
+   "link “Peers”"
+  ],
+  "no-ui-ready/no-ui-ready": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “”",
+   "link “Peers”",
+   "dialog “Turn on alerts”",
+   "button “Not now”",
+   "button “Turn on”"
+  ],
+  "non-admin/non-admin": [],
+  "old-newbound/old-newbound": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “”",
+   "link “Peers”",
+   "dialog “Turn on alerts”",
+   "button “Not now”",
+   "button “Turn on”"
+  ],
+  "phone-empty/phone-list": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “”",
+   "link “Peers”"
+  ],
+  "phone-empty/phone-settings": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “”",
+   "link “Peers”",
+   "menu “Peerchat settings Enter sends the message Off: Ctrl+Enter sends, Enter adds a line Alerts for all apps”",
+   "button “Enter sends the message Off: Ctrl+Enter sends, Enter adds a line”",
+   "link “Alerts for all apps”"
+  ],
+  "signed-out/signed-out": [],
+  "edit-reply-delete/delete": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “B B You: a reply 18:10”",
+   "listitem “B B You: a reply 18:10”",
+   "button “B B online”",
+   "button “Search in this chat”",
+   "button “Chat info”",
+   "log “Today final words edited 18:10 You final words a reply 18:10”",
+   "button “You final words”",
+   "button “Attach”",
+   "textbox “Message”",
+   "button “Emoji”",
+   "button “Record a voice message”",
+   "menu “Delete this message? Delete for me Delete for me and ask B to delete it B’s Peerchat honours the request, but it can’t u”",
+   "button “Delete for me”",
+   "button “Delete for me and ask B to delete it”"
+  ],
+  "edit-reply-delete/edited": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “B B You: a reply 18:10”",
+   "listitem “B B You: a reply 18:10”",
+   "button “B B online”",
+   "button “Search in this chat”",
+   "button “Chat info”",
+   "log “Today final words edited 18:10 You final words a reply 18:10”",
+   "button “You final words”",
+   "button “Attach”",
+   "textbox “Message”",
+   "button “Emoji”",
+   "button “Record a voice message”"
+  ],
+  "chat/answer": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “B B Hi A, B here 18:10”",
+   "listitem “B B Hi A, B here 18:10”",
+   "button “B B online”",
+   "button “Search in this chat”",
+   "button “Chat info”",
+   "log “Today Hello from A 18:10 Second one 18:10 Hi A, B here 18:10”",
+   "button “Attach”",
+   "textbox “Message”",
+   "button “Emoji”",
+   "button “Record a voice message”"
+  ],
+  "chat/list": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “B B No messages yet”",
+   "listitem “B B No messages yet”"
+  ],
+  "chat/sent": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “B B You: Hello from A 18:10”",
+   "listitem “B B You: Hello from A 18:10”",
+   "button “B B online”",
+   "button “Search in this chat”",
+   "button “Chat info”",
+   "log “Today Hello from A 18:10”",
+   "button “Attach”",
+   "textbox “Message”",
+   "button “Emoji”",
+   "button “Record a voice message”"
+  ],
+  "chat/unread": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “A A Second one 18:10 2”",
+   "listitem “A A Second one 18:10 2”",
+   "status “Peerchat · now A Second one”",
+   "button “Dismiss”"
+  ],
+  "compose/format-bar": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “B B You: line one line two 18:10”",
+   "listitem “B B You: line one line two 18:10”",
+   "button “B B online”",
+   "button “Search in this chat”",
+   "button “Chat info”",
+   "log “Today Hello from A 18:10 Second one 18:10 Hi A, B here 18:10 From a phone 18:10 line one line two 18:10”",
+   "button “Attach”",
+   "textbox “Message”",
+   "button “Emoji”",
+   "button “Send”",
+   "toolbar “Formatting”",
+   "button “Bold (Ctrl+B)”",
+   "button “Italic (Ctrl+I)”",
+   "button “Underline (Ctrl+U)”",
+   "button “Strikethrough (Ctrl+Shift+X)”",
+   "button “Quote”",
+   "button “Monospace (Ctrl+Shift+M)”",
+   "button “Spoiler (Ctrl+Shift+P)”",
+   "button “Link (Ctrl+K)”",
+   "button “Date”",
+   "button “Clear formatting (Ctrl+Shift+N)”"
+  ],
+  "compose/menu": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “B B You: strong words 18:10”",
+   "listitem “B B You: strong words 18:10”",
+   "button “B B online”",
+   "button “Search in this chat”",
+   "button “Chat info”",
+   "log “Today Hello from A 18:10 Second one 18:10 Hi A, B here 18:10 From a phone 18:10 line one line two 18:10 strong words 18:”",
+   "button “Attach”",
+   "textbox “Message”",
+   "button “Emoji”",
+   "button “Record a voice message”",
+   "menu “👍 ❤️ 😂 😮 😢 🙏 Reply Edit Copy text Delete…”",
+   "button “👍”",
+   "button “❤️”",
+   "button “😂”",
+   "button “😮”",
+   "button “😢”",
+   "button “🙏”",
+   "button “More reactions”",
+   "button “Reply”",
+   "button “Edit”",
+   "button “Copy text”",
+   "button “Delete…”"
+  ],
+  "phone-chat/phone-chat": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "button “B B online”",
+   "button “Search in this chat”",
+   "button “Chat info”",
+   "log “Today Hello from A 18:10 Second one 18:10 Hi A, B here 18:10 From a phone 18:10”",
+   "button “Attach”",
+   "textbox “Message”",
+   "button “Emoji”",
+   "button “Record a voice message”"
+  ],
+  "phone-chat/phone-info": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "button “Close chat info”",
+   "button “Open in Peers”",
+   "button “Media 0”",
+   "button “Files 0”",
+   "button “Links 0”",
+   "button “Alerts for this chat On”",
+   "link “Alerts for all apps”",
+   "button “Background: None”",
+   "button “Background: Dots”",
+   "button “Background: Dusk”",
+   "button “Background: Lake”",
+   "button “Background: Pine”",
+   "button “Choose a photo”",
+   "checkbox “When I choose a photo, suggest it to B too”",
+   "combobox “Disappearing messages”",
+   "button “Text only (.txt)”",
+   "button “With media (.zip)”",
+   "button “Clear chat history”"
+  ],
+  "phone-chat/phone-list": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “B B Hi A, B here 18:10”",
+   "listitem “B B Hi A, B here 18:10”"
+  ],
+  "settings/settings-off": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “”",
+   "link “Peers”",
+   "menu “Peerchat settings Enter sends the message Off: Ctrl+Enter sends, Enter adds a line Alerts for all apps”",
+   "button “Enter sends the message Off: Ctrl+Enter sends, Enter adds a line”",
+   "link “Alerts for all apps”"
+  ],
+  "settings/settings": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “”",
+   "link “Peers”",
+   "menu “Peerchat settings Enter sends the message Off: Ctrl+Enter sends, Enter adds a line Alerts for all apps”",
+   "button “Enter sends the message Off: Ctrl+Enter sends, Enter adds a line”",
+   "link “Alerts for all apps”"
+  ],
+  "stickers-own/sticker-added": [
+   "link “All apps”",
+   "button “Peerchat”",
+   "button “Peerchat settings”",
+   "link “Peerchat docs”",
+   "textbox “Search all chats”",
+   "list “”",
+   "link “Peers”",
+   "status “Added to your stickers.”"
+  ]
+ },
+ "look": {
+  "clear/confirm": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "18:12",
+     "where": "span"
+    },
+    {
+     "text": "Cancel",
+     "where": "button.btn.quiet"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "overlap",
+     "a": "Close chat info",
+     "b": "Background: Pine"
+    }
+   ]
+  },
+  "files/info-files": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "23 B · sent",
+     "where": "div.fs"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    }
+   ],
+   "layout": []
+  },
+  "files/sent-files": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "23 B · sent",
+     "where": "div.fs"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    }
+   ],
+   "layout": []
+  },
+  "files/sheet": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    }
+   ],
+   "layout": []
+  },
+  "sticker-send/removed": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "23 B · sent",
+     "where": "div.fs"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "overlap",
+     "a": "3 KB",
+     "b": "Emoji"
+    },
+    {
+     "kind": "overlap",
+     "a": "3 KB",
+     "b": "Stickers"
+    }
+   ]
+  },
+  "sticker-send/stickers": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "23 B · sent",
+     "where": "div.fs"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "overlap",
+     "a": "3 KB",
+     "b": "Emoji"
+    },
+    {
+     "kind": "overlap",
+     "a": "3 KB",
+     "b": "Stickers"
+    }
+   ]
+  },
+  "search/find-in-chat": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "18:11",
+     "where": "span"
+    },
+    {
+     "text": "18:11",
+     "where": "span"
+    },
+    {
+     "text": "18:11",
+     "where": "span"
+    }
+   ],
+   "layout": []
+  },
+  "search/search": {
+   "contrast": [],
+   "layout": [
+    {
+     "kind": "overlap",
+     "a": "Search all chats",
+     "b": "Clear search"
+    }
+   ]
+  },
+  "chat-info/dusk": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "18:11",
+     "where": "span"
+    }
+   ],
+   "layout": []
+  },
+  "chat-info/info-set": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "18:11",
+     "where": "span"
+    }
+   ],
+   "layout": []
+  },
+  "chat-info/info": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "18:11",
+     "where": "span"
+    }
+   ],
+   "layout": []
+  },
+  "no-ui-ready/no-ui-ready": {
+   "contrast": [
+    {
+     "text": "Turn on",
+     "where": "button.nba-btn.nba-primary"
+    }
+   ],
+   "layout": []
+  },
+  "old-newbound/old-newbound": {
+   "contrast": [
+    {
+     "text": "Turn on",
+     "where": "button.nba-btn.nba-primary"
+    }
+   ],
+   "layout": []
+  },
+  "phone-empty/phone-settings": {
+   "contrast": [],
+   "layout": [
+    {
+     "kind": "overlap",
+     "a": "Search all chats",
+     "b": "Enter sends the message Off: Ctrl+Enter sends, Enter adds a line"
+    }
+   ]
+  },
+  "edit-reply-delete/delete": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "edited",
+     "where": "span.ed"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    },
+    {
+     "text": "final words",
+     "where": "span.q"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    }
+   ],
+   "layout": []
+  },
+  "edit-reply-delete/edited": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "edited",
+     "where": "span.ed"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    },
+    {
+     "text": "final words",
+     "where": "span.q"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    }
+   ],
+   "layout": []
+  },
+  "chat/answer": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    }
+   ],
+   "layout": []
+  },
+  "chat/sent": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    }
+   ],
+   "layout": []
+  },
+  "compose/format-bar": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    }
+   ],
+   "layout": []
+  },
+  "compose/menu": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    }
+   ],
+   "layout": []
+  },
+  "phone-chat/phone-chat": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    },
+    {
+     "text": "18:10",
+     "where": "span"
+    }
+   ],
+   "layout": []
+  },
+  "phone-chat/phone-info": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    }
+   ],
+   "layout": []
+  },
+  "settings/settings-off": {
+   "contrast": [
+    {
+     "text": "Off: Ctrl+Enter sends, Enter adds a line",
+     "where": "small"
+    }
+   ],
+   "layout": []
+  }
+ },
+ "app_source": "peerchat-kitmove-move origin/master (26d1343716)"
+}

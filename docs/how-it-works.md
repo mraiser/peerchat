@@ -17,12 +17,12 @@ Peer commands are listed in [peer.md](https://github.com/mraiser/newbound/blob/m
 
 | Part | What it is |
 |---|---|
-| `peerchat.peerchat` control | The page: chat list, conversation, message box, chat info. Mounted by `_APPS/peerchat/src/html/peerchat/index.html` |
+| `peerchat.peerchat` control | The page: chat list, conversation, message box, chat info. Mounted by `_APPS/peerchat/src/html/peerchat/index.html`. It's on Newbound's kit: `app:ui` and the shared `app:header` (⌂, **Peerchat** ▸ the chat, Newbound search, Show details, ⚙, `?`, the bell, You), in the kit's page frame. It starts in `uiReady` and needs `ui.version` 5; on an older Newbound it says so, with links to Peers and All apps |
 | `flush_on_connect` | Event handler on the control: `peer CONNECT` runs `flush` |
 | `sweep_expired` | Timer: runs `sweep` every 5 minutes, first 1 minute after start |
 | `data/peerchat/_ASSETS/alerts.json` | Declares the alert kind `peerchat.message`, "New messages", on by default |
 | `data/peerchat/_ASSETS/emoji.json` | The emoji list for the picker. It ships with Peerchat, so the picker works offline |
-| `data/peerchat/_ASSETS/messages.svg` | The app icon |
+| `data/peerchat/_ASSETS/messages.svg` | The app icon: the icon kit's Peerchat tile (1.5.1) |
 
 ### Commands
 

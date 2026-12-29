@@ -9,10 +9,13 @@ function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.cla
 function ico(id, cls){ return '<svg class="i' + (cls ? ' ' + cls : '') + '"><use href="#pc-i-' + id + '"/></svg>'; }
 function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function pad(n){ return n < 10 ? '0' + n : '' + n; }
-// Phones (one pane at a time) are under this width, like the CSS's
-// @media (max-width: 759px). One number for now; later it comes from app.ui.
+// The kit (app.ui), once it's in (uiReady): the header, the parts, the phone width.
+var UI = null;
+// Phones (one pane at a time) are under 760 px, like the CSS's
+// @media (max-width: 759px): app.ui's ui.phone (docs/kit.md), the same number
+// until it's in.
 var PHONE_PX = 760;
-function isPhone(){ return window.matchMedia('(max-width: ' + (PHONE_PX - 1) + 'px)').matches; }
+function isPhone(){ return UI && UI.phone ? UI.phone.matches : window.matchMedia('(max-width: ' + (PHONE_PX - 1) + 'px)').matches; }
 function clock(t){ var d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 function day(t){
   var d = new Date(t), now = new Date();
@@ -289,12 +292,30 @@ function muteText(c){
   return 'Muted until ' + (day(c.mute) == 'Today' ? clock(c.mute) : stamp(c.mute) + ' ' + clock(c.mute));
 }
 
+// The header is the kit's (app:header): "Peerchat", or "Peerchat ▸ Marc" with
+// "Peerchat" the way back to the list (nb-header-title); on a phone with chat
+// info open, "Peerchat ▸ Marc ▸ Info", "Marc" back to the chat (nb-header-step).
+// If the header comes after the page starts, the path follows it (nb-header-ready).
+var PATH_AT = null, PATH_WAIT = false;
+function hdrApi(){ var h = ME.querySelector('.pc-hdr'); return h && h.api && h.api.setPath ? h.api : null; }
+function renderPath(){
+  var c = current(), steps = c ? [{ label: c.name }] : [];
+  if (c && isPhone() && !q('.drawer').hidden) steps.push({ label: 'Info' });
+  var h = hdrApi();
+  if (!h) {
+    if (!PATH_WAIT) { PATH_WAIT = true; document.addEventListener('nb-header-ready', function(){ PATH_WAIT = false; renderPath(); }, { once: true }); }
+    return;
+  }
+  var k = JSON.stringify(steps);
+  if (PATH_AT === k) return;
+  PATH_AT = k;
+  h.setPath(steps);
+}
+function hdrBtn(k){ return ME.querySelector(k == 'settings' ? '.nb-hdr-gear' : '.nb-hdr a[aria-label="Help"]'); }
 function renderHead(){
   var c = current();
-  q('.hd .sep').hidden = q('.hd .crumb').hidden = !c;
-  q('.hd .title').classList.toggle('link', !!c);
+  renderPath();
   if (!c) return;
-  q('.hd .crumb').textContent = c.name;
   var who = q('.ch .who');
   var old = q('.av', who); who.replaceChild(avatar(c, 'sm'), old);
   q('.nm', who).textContent = c.name;
@@ -817,17 +838,37 @@ function toast(text, ms, action){
   setTimeout(function(){ t.remove(); }, ms || 3200);
 }
 
-// ---- Peerchat settings (⚙): this browser only ----
+// ---- Peerchat settings (⚙ in the header): this browser only ----
+// The kit's popover (a sheet on phones) with the kit's switch. ⚙ again, Escape
+// or a click outside closes it.
 function enterSends(){ var v = store('enterSends'); return v == null ? true : !!v; }
 function settingsPop(at){
-  var p = openPop('<div class="ttl">Peerchat settings</div>'
-    + '<button class="tgl" type="button" data-k="enter"><span>Enter sends the message<br><small style="color:var(--text-dim)">Off: Ctrl+Enter sends, Enter adds a line</small></span><i class="tog' + (enterSends() ? ' on' : '') + '"></i></button>'
-    + '<div class="hr"></div>'
-    + '<a class="mi" href="../app/index.html#settings-alerts" target="_blank" rel="noopener">' + ico('bell') + 'Alerts for all apps' + '<span class="ck">' + ico('ext', 's') + '</span></a>', at, '', { alignRight: true });
-  q('[data-k=enter]', p).addEventListener('click', function(){
-    store('enterSends', !enterSends());
-    q('.tog', this).classList.toggle('on', enterSends());
+  closePop();
+  var body = el('div', 'pc-set');
+  var row = UI.sw({ label: 'Enter sends the message', row: true, on: enterSends(), onChange: function(on){ store('enterSends', on); } });
+  body.appendChild(row);
+  var help = el('p', 'nb-help pc-set-help', 'Off: Ctrl+Enter sends, Enter adds a line.');
+  help.id = 'pc-set-help';
+  row.sw.setAttribute('aria-describedby', help.id);
+  body.appendChild(help);
+  body.appendChild(el('div', 'pc-set-hr'));
+  body.appendChild(alertsLink('pc-set-alerts'));
+  UI.pop(at, { title: 'Peerchat settings', body: body });
+}
+// "Alerts for all apps": Alert settings under the bell, on this page when the
+// header has the bell (admins), else on the Applications page, in a new tab.
+function alertsLink(cls){
+  var a = el('a', cls, 'Alerts for all apps');
+  a.href = '../app/index.html#settings-alerts'; a.target = '_blank'; a.rel = 'noopener';
+  a.addEventListener('click', function(e){
+    var h = hdrApi();
+    var bell = ME.querySelector('.nb-hdr [data-nb-bell]');
+    if (!h || !h.openAlerts || !bell || bell.hidden) return;
+    e.preventDefault();
+    if (UI) UI.closePop();
+    h.openAlerts('settings');
   });
+  return a;
 }
 
 // ---- emoji picker (offline: the list ships with Peerchat) ----
@@ -898,8 +939,8 @@ function emojiPicker(at, onPick, o){
 }
 
 // ---- chat info drawer ----
-function openDrawer(){ S.all = null; loadAll(); q('.drawer').hidden = false; root.classList.add('info'); qa('[data-act=info].ib').forEach(function(b){ b.classList.add('on'); }); renderDrawer(); }
-function closeDrawer(){ S.clearing = false; q('.drawer').hidden = true; root.classList.remove('info'); qa('[data-act=info].ib').forEach(function(b){ b.classList.remove('on'); }); }
+function openDrawer(){ S.all = null; loadAll(); q('.drawer').hidden = false; root.classList.add('info'); qa('[data-act=info].ib').forEach(function(b){ b.classList.add('on'); }); renderDrawer(); renderPath(); }
+function closeDrawer(){ S.clearing = false; q('.drawer').hidden = true; root.classList.remove('info'); qa('[data-act=info].ib').forEach(function(b){ b.classList.remove('on'); }); renderPath(); }
 
 var BGS = [['', 'None'], ['dots', 'Dots'], ['dusk', 'Dusk'], ['lake', 'Lake'], ['pine', 'Pine']];
 function bgUrl(c){ return '../peerchat/bg?peer=' + encodeURIComponent(c.id) + '&v=' + (c.bgv || 0); }
@@ -923,7 +964,7 @@ function renderDrawer(){
   var sm = sharedMedia(), keep = q('.db', d) ? q('.db', d).scrollTop : 0;
   d.innerHTML = '<div class="dh"><span>Chat info</span><button class="ib" data-act="info-close" title="Close" aria-label="Close chat info">' + ico('x') + '</button></div>'
     + '<div class="db">'
-    + '<div class="prof"><span class="slot"></span><div class="pn">' + esc(c.name) + '</div><div class="ps' + (c.connected ? ' on' : '') + '">' + (c.connected ? 'online' : 'offline') + '</div>'
+    + '<div class="prof"><span class="slot"></span><div class="pn">' + esc(c.name) + (UI && UI.info ? UI.info({ name: c.name, text: 'The device your messages to ' + c.name + ' go to.', details: [{ title: 'Peer ID', value: c.id }].concat(c.v ? [{ title: 'Peerchat on their device', value: 'version ' + c.v }] : []) }) : '') + '</div><div class="ps' + (c.connected ? ' on' : '') + '">' + (c.connected ? 'online' : 'offline') + '</div>'
     + '<div class="pacts">'
     + (S.calls ? '<button class="btn sec" data-act="call">' + ico('phone', 's') + 'Call</button><button class="btn sec" data-act="video">' + ico('video', 's') + 'Video call</button>' : '')
     + '<button class="btn sec" data-act="peers">' + ico('peers', 's') + 'Open in Peers' + ico('ext', 's') + '</button></div></div>'
@@ -933,7 +974,7 @@ function renderDrawer(){
     + '</div><div class="mbody"></div></div>'
     + '<div class="sec"><div class="seclbl">Notifications</div>'
     + '<button class="lnk" data-act="mute"><span>Alerts for this chat</span><span class="v">' + ico(isMuted(c) ? 'belloff' : 'bell', 's') + esc(muteText(c)) + '</span></button>'
-    + '<div class="help">Muting stops pop-ups and notifications for this chat. Messages still arrive. <a href="../app/index.html#settings-alerts" target="_blank" rel="noopener">Alerts for all apps</a></div></div>'
+    + '<div class="help">Muting stops pop-ups and notifications for this chat. Messages still arrive. <span class="alerts-at"></span></div></div>'
     + '<div class="sec"><div class="seclbl">Chat background</div><div class="swatches">'
     + BGS.map(function(b){ return '<button type="button" data-bg="' + b[0] + '" class="' + ((c.bg || '') == b[0] ? 'on' : '') + '" title="' + b[1] + '" aria-label="Background: ' + b[1] + '">' + (b[0] ? '' : 'None') + '</button>'; }).join('')
     + (c.bg == 'photo' ? '<button type="button" data-bg="photo" class="on" title="Your photo" aria-label="Background: your photo"></button>' : '')
@@ -954,6 +995,7 @@ function renderDrawer(){
     + '</div>'
     + '</div>';
   q('.slot', d).replaceWith(avatar(c, 'lg'));
+  q('.alerts-at', d).replaceWith(alertsLink(''));
   var ph = q('[data-bg=photo]', d); if (ph) ph.style.backgroundImage = 'url("' + bgUrl(c) + '")';
   qa('.swatches button[data-bg]', d).forEach(function(b){
     b.addEventListener('click', function(){ if (b.dataset.bg != 'photo') setChat(c.id, { bg: b.dataset.bg }); });
@@ -1112,9 +1154,7 @@ root.addEventListener('click', function(e){
   var b = e.target.closest('[data-act]');
   if (!b || !root.contains(b)) return;
   var a = b.dataset.act;
-  if (a == 'list') { if (S.peer) back(); }
-  else if (a == 'back') back();
-  else if (a == 'settings') popEl && popEl._anchor == b ? closePop() : settingsPop(b);
+  if (a == 'back') back();
   else if (a == 'info') q('.drawer').hidden ? openDrawer() : closeDrawer();
   else if (a == 'info-close') closeDrawer();
   else if (a == 'find') S.find ? closeFind() : openFind();
@@ -1943,10 +1983,17 @@ function fallbackCopy(t){
 }
 
 // ---- keyboard: / searches all chats, Esc closes the top layer ----
+// "/" is caught before the kit's own "/" (which opens Newbound search on a page
+// without ui.pagefind), so it still goes to Search all chats (CHAT-48).
+window.addEventListener('keydown', function(e){
+  var a = document.activeElement, typing = a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable);
+  if (e.key != '/' || typing || e.ctrlKey || e.metaKey || e.altKey || root.hidden || q('.body').hidden) return;
+  e.preventDefault(); e.stopPropagation();
+  q('.q').focus();
+}, true);
 document.addEventListener('keydown', function(e){
-  var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
-  if (e.key == '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); q('.q').focus(); return; }
   if (e.key == 'Escape') {
+    if (e.defaultPrevented || document.querySelector('.nb-pop, .nb-drawer') || (e.target.closest && e.target.closest('.nb-hdr, .nb-hdr-tabrow, .nb-slot, .nb-toast, .nb-tmenu'))) return;
     if (popEl) { closePop(); return; }
     if (S.find) { closeFind(); return; }
     if (S.bar) { closeBar(); return; }
@@ -1964,7 +2011,68 @@ function subscribe(){
   subscribe_event('peer', 'UPDATE', loadChats);
 }
 
-me.ready = function(){
+// The page is on the kit (app.ui, app:header): it starts once app.ui is in, and
+// app.ui calls uiReady once the header and its alerts ask are in (kit v5), so
+// nothing jumps. On an older Newbound, whose app.ui lacks what Peerchat uses
+// (kit v5), it says so, with Peers (where Newbound is updated) and All apps one
+// click away.
+function tooOld(){
+  if (ME.querySelector('.pc-old')) return;
+  root.hidden = true;
+  var d = document.createElement('div');
+  d.className = 'pc-old';
+  d.setAttribute('role', 'alert');
+  d.innerHTML = '<h1>Peerchat</h1><p>This app needs a newer Newbound on this device. Update Newbound in Peers.</p>'
+    + '<p><a href="../peer/index.html">Open Peers</a> · <a href="../app/index.html">All apps</a></p>';
+  ME.appendChild(d);
+}
+// A Newbound so old that its app.ui never calls uiReady: say so after 8 s
+// rather than leave the page empty (and start anyway if it comes later).
+me.ready = function(){ setTimeout(function(){ if (!UI) tooOld(); }, 8000); };
+me.uiReady = function(ui){
+  if (UI) return;
+  UI = ui;
+  if (!(ui.version >= 5)) { tooOld(); return; }
+  start(ui);
+};
+
+// ---- ? opens Peerchat's help on the right (#help), like Applications: the
+// guide will show there, inside Newbound and offline (§X.13) ----
+var helpDrawer = null;
+function openHelp(){
+  if (helpDrawer) return;
+  var body = document.createElement('p');
+  body.textContent = 'Product and technical documentation will show here. It’s a work in progress.';
+  var d = UI.drawer({ title: 'Peerchat help', body: body, from: hdrBtn('help'), onClose: function(){
+    if (helpDrawer === d) helpDrawer = null;
+    if (location.hash == '#help') history.replaceState(null, '', location.pathname + location.search);
+  } });
+  if (!d) return;
+  helpDrawer = d;
+  if (location.hash != '#help') history.replaceState(null, '', location.pathname + location.search + '#help');
+}
+
+function start(ui){
+  var old = ME.querySelector('.pc-old'); if (old) old.remove();
+  root.hidden = false;
+  q('.body').hidden = false;
+  // the header: ⚙, ? (#help), and "Peerchat" (or "Marc" on a phone in chat info) the way back
+  ME.addEventListener('nb-header-settings', function(){ closePop(); settingsPop(hdrBtn('settings')); });
+  ME.addEventListener('nb-header-title', function(){ if (S.peer) back(); });
+  ME.addEventListener('nb-header-step', function(e){ if (e.detail && e.detail.index === 0 && !q('.drawer').hidden) closeDrawer(); });
+  ME.addEventListener('click', function(e){
+    var h = e.target.closest && e.target.closest('.nb-hdr a[aria-label="Help"]');
+    if (!h) return;
+    e.preventDefault();
+    if (helpDrawer) helpDrawer.close(); else openHelp();
+  });
+  ui.route(function(a){
+    if (a.help) openHelp();
+    else if (helpDrawer) helpDrawer.close();
+  });
+  ui.phone.addEventListener('change', renderPath);
+  // after the connection bar's "Back online." (app:header) the list loads what it missed
+  document.addEventListener('nb-refresh', function(){ loadChats(); if (S.peer) loadThread(); });
   // this device's peer id: its own colour in reply quotes
   json('../peer/info', '', function(r){ if (r && r.status == 'ok' && r.data && r.data.uuid) { S.me = r.data.uuid; if (S.peer) renderThread(); } });
   loadChats();
