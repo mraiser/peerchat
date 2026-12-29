@@ -1,0 +1,47 @@
+{
+ "about": "This repo's app for Newbound's kit-move suite (mraiser/newbound tools/kitmove). Run from a Newbound checkout with KITMOVE_APP_DIRS=<this folder>; see README.md here.",
+ "apps": {
+  "peerchat": {
+   "root": "peerchat.peerchat",
+   "guide": "docs/guide.md",
+   "how": "docs/how-it-works.md",
+   "libs": [
+    "peerchat"
+   ],
+   "crates": {
+    "peerchat": "kitmove/build/peerchat"
+   },
+   "safe_args": {
+    "peerchat.peerchat.chats": {},
+    "peerchat.peerchat.stickers": {},
+    "peerchat.peerchat.transfers": {},
+    "peerchat.peerchat.version": {}
+   },
+   "manual": {
+    "CHAT-03": "not clicked by the suite; the move doesn’t touch this code (the list, thread and message box are Peerchat’s own, unchanged): by hand",
+    "CHAT-04": "not clicked by the suite; the move doesn’t touch this code (the list, thread and message box are Peerchat’s own, unchanged): by hand",
+    "CHAT-10": "not clicked by the suite; the move doesn’t touch this code (the list, thread and message box are Peerchat’s own, unchanged): by hand (a refused message needs a failing post)",
+    "CHAT-13": "run by the check’s peer-mixed task (it needs the other side’s Peerchat), and by hand with a peer offline",
+    "CHAT-14": "server side (Peerchat’s commands, unchanged by the move): by hand against two devices",
+    "CHAT-15": "server side (Peerchat’s commands, unchanged by the move): by hand against two devices",
+    "CHAT-16": "server side (Peerchat’s commands, unchanged by the move): by hand against two devices (a peer outside admin and peerchat)",
+    "CHAT-19": "server side (Peerchat’s commands, unchanged by the move): by hand against two devices (501 messages)",
+    "CHAT-20": "server side (Peerchat’s commands, unchanged by the move): by hand against two devices (a restart)",
+    "CHAT-21": "core’s alerts (app.alerts, kit): a system notification needs a real browser with notifications allowed; by hand",
+    "CHAT-22": "core’s alerts (app.alerts, kit): by hand",
+    "CHAT-23": "core’s alerts (app.alerts, kit): by hand",
+    "CHAT-29": "not clicked by the suite; the move doesn’t touch this code (the list, thread and message box are Peerchat’s own, unchanged): by hand",
+    "CHAT-30": "not clicked by the suite; the move doesn’t touch this code (the list, thread and message box are Peerchat’s own, unchanged): by hand (another time zone)",
+    "CHAT-62": "not clicked by the suite; the move doesn’t touch this code (the list, thread and message box are Peerchat’s own, unchanged): by hand",
+    "CHAT-40": "not clicked by the suite; the move doesn’t touch this code (the list, thread and message box are Peerchat’s own, unchanged): by hand (a download that fails)",
+    "CHAT-42": "needs a microphone; the suite’s Chrome has none: by hand",
+    "CHAT-43": "needs a camera: by hand",
+    "CHAT-44": "needs a microphone and 15 minutes: by hand",
+    "CHAT-45": "needs a page from another device over plain http and a microphone: by hand",
+    "CHAT-54": "not clicked by the suite; the move doesn’t touch this code (the list, thread and message box are Peerchat’s own, unchanged): by hand (a photo background suggested to B)",
+    "CHAT-60": "needs a peer on Peerchat version 1: by hand (test-instances/peerchat-tg c)",
+    "CHAT-61": "needs a peer on Peerchat version 1: by hand"
+   }
+  }
+ }
+}

@@ -36,7 +36,7 @@ To install Peerchat, open the **Development** app, press **⎇ git** at the top,
 
 Your message appears at once with a clock next to its time. When the other device confirms that it has the message, the clock changes to ✓.
 
-To swap the keys, open ⚙ **Peerchat settings** and turn off **Enter sends the message**. Then Ctrl+Enter sends and Enter starts a new line. This setting is kept in this browser only.
+To swap the keys, open ⚙ **Peerchat settings** in the header and turn off **Enter sends the message**. Then Ctrl+Enter sends and Enter starts a new line. This setting is kept in this browser only.
 
 ### Format your text
 
@@ -136,7 +136,7 @@ Your stickers are kept on your device only. When you send one, the other person 
 
 A muted chat gets no pop-ups or notifications. Its messages still arrive, and the unread badge still counts them.
 
-To turn off message alerts for all chats, open the bell, then ⚙ **Alert settings**, and turn off **New messages**. ⚙ **Peerchat settings** has a link there: **Alerts for all apps**.
+To turn off message alerts for all chats, open the bell, then ⚙ **Alert settings**, and turn off **New messages**. ⚙ **Peerchat settings** has a link there: **Alerts for all apps** opens **Alert settings** under the bell, on this page.
 
 ### Change the background
 
@@ -249,7 +249,7 @@ Alerts
 
 Everywhere else
 
-- `CHAT-25` On a narrow screen, like a phone, Peerchat shows one pane at a time. The ‹ button (**Back to chats**) returns to the list.
+- `CHAT-25` On a narrow screen, like a phone, Peerchat shows one pane at a time. The header's path is the way back: **Peerchat** returns to the list, and with **Chat info** open, the chat's name returns to the chat.
 - `CHAT-26` A link to `/peerchat/index.html#<peer ID>` opens that conversation. It never sends anything.
 - `CHAT-27` The ⌂ button opens the Applications home screen. If you're signed out, Peerchat takes you to the sign-in page.
 
@@ -352,3 +352,4 @@ Older Peerchat
 | No alert for a new message | Check **New messages** in **Alert settings**, under the bell, and **Alerts for this chat** in **Chat info**. There's no alert for the conversation you have open. |
 | ✓ doesn't appear, but the other side has the message | Click another peer, then click this peer again, or reload the page. |
 | You're sent to the sign-in page | Sign in as an admin on this device. |
+| "This app needs a newer Newbound on this device" | This Peerchat uses Newbound's shared look (kit version 5). Update Newbound in **Peers**, then open Peerchat again. |
