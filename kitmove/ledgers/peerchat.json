@@ -113,7 +113,8 @@
    "code": [
     "peerchat.peerchat command peerchat.history(dynamic)",
     "peerchat.peerchat handler click (row)",
-    "peerchat.peerchat handler click .pc"
+    "peerchat.peerchat handler click .pc",
+    "peerchat.peerchat handler nb-header-ready (document)"
    ],
    "parity": []
   },
@@ -134,11 +135,10 @@
    },
    "code": [
     "peerchat.peerchat command peerchat.post(dynamic)",
-    "peerchat.peerchat element button.ib “Peerchat settings”",
     "peerchat.peerchat element button.send “Send”",
-    "peerchat.peerchat handler click [data-k=enter]",
     "peerchat.peerchat handler input (input)",
     "peerchat.peerchat handler keydown (input)",
+    "peerchat.peerchat handler nb-header-settings (ME)",
     "peerchat.peerchat handler submit .comp",
     "peerchat.peerchat shortcut ctrl+meta+shift+Enter",
     "peerchat.peerchat storage localStorage peerchat."
@@ -239,7 +239,9 @@
    ],
    "test": {
     "status": "manual",
-    "refs": [],
+    "refs": [
+     "browser: peerchat.mjs › peer-mixed"
+    ],
     "note": "*none*",
     "why": "run by the check’s peer-mixed task (it needs the other side’s Peerchat), and by hand with a peer offline"
    },
@@ -300,13 +302,15 @@
    "test": {
     "status": "tested",
     "refs": [
-     "browser: peerchat.mjs › chat"
+     "browser: peerchat.mjs › chat",
+     "browser: peerchat.mjs › peer-mixed"
     ],
     "note": "*none*"
    },
    "code": [
     "peerchat.peerchat command peerchat.chats()",
-    "peerchat.peerchat timer setInterval 15000 in ready",
+    "peerchat.peerchat handler nb-refresh (document)",
+    "peerchat.peerchat timer setInterval 15000 in start",
     "peerchat.peerchat timer setTimeout 500 in subscribe"
    ],
    "parity": []
@@ -405,7 +409,7 @@
    },
    "code": [
     "peerchat.peerchat server_event window.NBAlerts",
-    "peerchat.peerchat timer setInterval 2000 in ready"
+    "peerchat.peerchat timer setInterval 2000 in start"
    ],
    "parity": []
   },
@@ -422,7 +426,10 @@
     ],
     "note": "*none*"
    },
-   "code": [],
+   "code": [
+    "peerchat.peerchat handler click (a)",
+    "peerchat.peerchat link ../app/index.html"
+   ],
    "parity": []
   },
   {
@@ -441,8 +448,11 @@
    },
    "code": [
     "peerchat.peerchat element button.ib “Back to chats”",
-    "peerchat.peerchat element button.title “Peerchat”",
-    "peerchat.peerchat handler click .pc"
+    "peerchat.peerchat handler change (ui.phone)",
+    "peerchat.peerchat handler click .pc",
+    "peerchat.peerchat handler nb-header-ready (document)",
+    "peerchat.peerchat handler nb-header-step (ME)",
+    "peerchat.peerchat handler nb-header-title (ME)"
    ],
    "parity": []
   },
@@ -982,6 +992,7 @@
     "peerchat.peerchat handler click .qx",
     "peerchat.peerchat handler input .q",
     "peerchat.peerchat handler keydown (document)",
+    "peerchat.peerchat handler keydown (window)",
     "peerchat.peerchat handler keydown .q",
     "peerchat.peerchat shortcut Escape",
     "peerchat.peerchat shortcut alt+ctrl+meta+/",
@@ -1148,7 +1159,7 @@
     "peerchat.peerchat command peerchat.set_ttl(dynamic)",
     "peerchat.peerchat handler change .ttl-sel",
     "peerchat.peerchat message The timer could not be set.",
-    "peerchat.peerchat timer setInterval 5000 in ready"
+    "peerchat.peerchat timer setInterval 5000 in start"
    ],
    "parity": []
   },
@@ -1938,7 +1949,48 @@
   "app.https timer setTimeout 5000 in reachable": "kit: core’s secure-address card (app.https), mounted with ⌂ (app:home); tested in core",
   "app.https timer setTimeout 1400 in go": "kit: core’s secure-address card (app.https), mounted with ⌂ (app:home); tested in core",
   "app.https storage localStorage nbs.": "kit: core’s secure-address card (app.https), mounted with ⌂ (app:home); tested in core",
-  "app.https route #hash": "kit: core’s secure-address card (app.https), mounted with ⌂ (app:home); tested in core"
+  "app.https route #hash": "kit: core’s secure-address card (app.https), mounted with ⌂ (app:home); tested in core",
+  "peerchat.peerchat link ../app/index.html": [
+   "CHAT-24"
+  ],
+  "peerchat.peerchat handler nb-header-ready (document)": [
+   "CHAT-06",
+   "CHAT-25"
+  ],
+  "peerchat.peerchat handler click (a)": [
+   "CHAT-24"
+  ],
+  "peerchat.peerchat handler keydown (window)": [
+   "CHAT-48"
+  ],
+  "peerchat.peerchat handler nb-header-settings (ME)": [
+   "CHAT-07"
+  ],
+  "peerchat.peerchat handler nb-header-title (ME)": [
+   "CHAT-25"
+  ],
+  "peerchat.peerchat handler nb-header-step (ME)": [
+   "CHAT-25"
+  ],
+  "peerchat.peerchat handler click (ME)": "kit: ? in the header opens Peerchat help on the right (#help), like Applications",
+  "peerchat.peerchat handler change (ui.phone)": [
+   "CHAT-25"
+  ],
+  "peerchat.peerchat handler nb-refresh (document)": [
+   "CHAT-17"
+  ],
+  "peerchat.peerchat shortcut alt+meta+Escape": "internal: Escape closes what is open, newest first (a popover, search in this chat, the reply bar, chat info); the kit closes its own pieces",
+  "peerchat.peerchat timer setTimeout 8000 in ready": "kit: on an older Newbound whose app.ui never calls uiReady, the page says it needs a newer Newbound after 8 s (docs/kit.md)",
+  "peerchat.peerchat timer setInterval 15000 in start": [
+   "CHAT-17"
+  ],
+  "peerchat.peerchat timer setInterval 2000 in start": [
+   "CHAT-23"
+  ],
+  "peerchat.peerchat timer setInterval 5000 in start": [
+   "CHAT-55"
+  ],
+  "peerchat.peerchat kit_api ui.route": "kit: #help opens Peerchat help (ui.route)"
  },
  "contracts": [
   {
