@@ -13,7 +13,10 @@
 /* app.tokens draws ⚙ ⚠ as text glyphs everywhere; chat content needs colour
    emoji (normal, not emoji: that would turn digits into keycaps). */
 .pc .thread, .pc .row .last, .pc .hit .snip, .pc .emo, .pc .cmp { font-variant-emoji: normal; }
-.pc button { font: inherit; color: inherit; }
+/* Peerchat's buttons take the words' font and color; the shared header's
+   (search, Show details, ⚙, the bell, You) keep the kit's own look. :where
+   adds no weight, so Peerchat's own button rules still win as before. */
+.pc button:where(:not(.pc-hdr *)) { font: inherit; color: inherit; }
 /* app.ui (the kit's parts and header) draws a few bare elements and classes
    its own way; Peerchat keeps its look: its links (not the header's) keep the
    words' weight and their underline, the conversation (.main) has no padding, a search filter (.chip)
