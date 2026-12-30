@@ -148,7 +148,7 @@ function bigEmoji(text){
 
 // Newbound's Alerts (window.NBAlerts, mounted by ⌂ on a Newbound that has
 // them): the open chat claims its tag "peerchat-<peer>", so a message for the
-// chat you're looking at doesn't pop up. Alerts only honours a claim while
+// chat you're looking at doesn't pop up. Alerts only honors a claim while
 // this tab is visible. NBAlerts may arrive after this page: synced again later.
 var CLAIMED = null;
 function syncClaim(){
@@ -966,6 +966,12 @@ function sharedMedia(){
     links: [].concat.apply([], all.map(function(m){ return linksOf(m).map(function(u){ return { u: u, m: m }; }); }))
   };
 }
+// Chat info's explanations are in ⓘs next to what they explain (DESIGN.md
+// §X.13; Alex, Dec 22): they show with Show details on. Rules, warnings and
+// what a change does stay on screen (the disappearing-messages line, the
+// clear confirm's rule, and what an older Peerchat on the other side means
+// for your messages: Alex, Dec 30).
+function infoBtn(name, text){ return UI && UI.info ? UI.info({ name: name, text: text }) : ''; }
 function renderDrawer(){
   var c = current(), d = q('.drawer');
   if (!c) return closeDrawer();
@@ -980,20 +986,18 @@ function renderDrawer(){
     + '<div class="sec"><div class="seclbl">Shared</div><div class="mtabs">'
     + [['media', 'Media', sm.media.length], ['files', 'Files', sm.files.length], ['links', 'Links', sm.links.length]].map(function(t){ return '<button type="button" data-mt="' + t[0] + '" class="' + (S.mtab == t[0] ? 'on' : '') + '">' + t[1] + ' <span class="c">' + t[2] + '</span></button>'; }).join('')
     + '</div><div class="mbody"></div></div>'
-    + '<div class="sec"><div class="seclbl">Notifications</div>'
+    + '<div class="sec"><div class="seclbl">Notifications' + infoBtn('Notifications', 'Muting stops pop-ups and notifications for this chat. Messages still arrive.') + '</div>'
     + '<button class="lnk" data-act="mute"><span>Alerts for this chat</span><span class="v">' + ico(isMuted(c) ? 'belloff' : 'bell', 's') + esc(muteText(c)) + '</span></button>'
-    + '<div class="help">Muting stops pop-ups and notifications for this chat. Messages still arrive. <span class="alerts-at"></span></div></div>'
-    + '<div class="sec"><div class="seclbl">Chat background</div><div class="swatches">'
+    + '<div class="help"><span class="alerts-at"></span></div></div>'
+    + '<div class="sec"><div class="seclbl">Chat background' + infoBtn('Chat background', 'Only on this device. ' + c.name + ' sees their own background, unless they use the one you suggest.') + '</div><div class="swatches">'
     + BGS.map(function(b){ return '<button type="button" data-bg="' + b[0] + '" class="' + ((c.bg || '') == b[0] ? 'on' : '') + '" title="' + b[1] + '" aria-label="Background: ' + b[1] + '">' + (b[0] ? '' : 'None') + '</button>'; }).join('')
     + (c.bg == 'photo' ? '<button type="button" data-bg="photo" class="on" title="Your photo" aria-label="Background: your photo"></button>' : '')
     + '<button type="button" class="add" data-act="bg-pick" title="Choose a photo" aria-label="Choose a photo">' + ico('plus') + '</button>'
-    + '</div><label class="chk"><input type="checkbox" class="bg-suggest"' + (store('suggestBg') === false ? '' : ' checked') + '> When I choose a photo, suggest it to ' + esc(c.name) + ' too</label>'
-    + '<div class="help">Only on this device. ' + esc(c.name) + ' sees their own background, unless they use the one you suggest.</div></div>'
+    + '</div><label class="chk"><input type="checkbox" class="bg-suggest"' + (store('suggestBg') === false ? '' : ' checked') + '> When I choose a photo, suggest it to ' + esc(c.name) + ' too</label></div>'
     + '<div class="sec"><div class="seclbl">Disappearing messages</div><select class="ttl-sel" aria-label="Disappearing messages">'
     + TTLS.concat(TTLS.some(function(t){ return t[0] == (c.ttl || 0); }) ? [] : [[c.ttl, ttlText(c.ttl)]]).map(function(t){ return '<option value="' + t[0] + '"' + ((c.ttl || 0) == t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('')
-    + '</select><div class="help">New messages in this chat disappear after this time, on both devices. ' + esc(c.name) + '’s Peerchat honours it, but it can’t undo a copy or screenshot.' + (c.v == 1 ? ' ' + esc(c.name) + ' has an older Peerchat: their copies stay until they update.' : '') + '</div></div>'
-    + '<div class="sec"><div class="seclbl">Export</div><div class="exp"><button class="btn sec" data-act="export">' + ico('export', 's') + 'Text only (.txt)</button><button class="btn sec" data-act="export-zip">' + ico('export', 's') + 'With media (.zip)</button></div>'
-    + '<div class="help">Every message in this chat. The .zip also holds every photo, video and file that is on this device.</div></div>'
+    + '</select><div class="help">New messages in this chat disappear after this time, on both devices. ' + esc(c.name) + '’s Peerchat honors it, but it can’t undo a copy or screenshot.' + (c.v == 1 ? ' ' + esc(c.name) + ' has an older Peerchat: their copies stay until they update.' : '') + '</div></div>'
+    + '<div class="sec"><div class="seclbl">Export' + infoBtn('Export', 'Every message in this chat. The .zip also holds every photo, video and file that is on this device.') + '</div><div class="exp"><button class="btn sec" data-act="export">' + ico('export', 's') + 'Text only (.txt)</button><button class="btn sec" data-act="export-zip">' + ico('export', 's') + 'With media (.zip)</button></div></div>'
     + '<div class="sec"><div class="seclbl">Danger zone</div>'
     + (S.clearing ? '<div class="confirm"><p>This deletes every message and file in this chat on this device. It can’t be undone. Type <b>' + esc(c.name) + '</b> to confirm.</p>'
       + '<input type="text" class="clr-name" aria-label="Type the chat name to confirm" autocomplete="off">'
@@ -1968,7 +1972,7 @@ function delMenu(m, at){
   var p = openPop('<div class="ttl">Delete this message?</div>'
     + '<button class="mi" data-d="me">' + ico('trash') + 'Delete for me</button>'
     + '<button class="mi dng" data-d="all">' + ico('trash') + 'Delete for me and ask ' + esc(name) + ' to delete it</button>'
-    + '<div class="note">' + esc(name) + '’s Peerchat honours the request, but it can’t undo a copy or screenshot they already made.</div>' + olderNote(), at, '', { mid: m.id });
+    + '<div class="note">' + esc(name) + '’s Peerchat honors the request, but it can’t undo a copy or screenshot they already made.</div>' + olderNote(), at, '', { mid: m.id });
   qa('[data-d]', p).forEach(function(b){
     b.addEventListener('click', function(){
       closePop();
