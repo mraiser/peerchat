@@ -842,7 +842,11 @@ function toast(text, ms, action){
 // The kit's popover (a sheet on phones) with the kit's switch. ⚙ again, Escape
 // or a click outside closes it.
 function enterSends(){ var v = store('enterSends'); return v == null ? true : !!v; }
+// Peerchat settings is the kit's drawer (DESIGN.md §X.12 v1.17: the drawer
+// ⚙ opens ends with This app, the kit's ui.thisApp); ⚙ again closes it
+var SETD = null;
 function settingsPop(at){
+  if (SETD) { SETD.close(); return; }
   closePop();
   var body = el('div', 'pc-set');
   var row = UI.sw({ label: 'Enter sends the message', row: true, on: enterSends(), onChange: function(on){ store('enterSends', on); } });
@@ -853,7 +857,11 @@ function settingsPop(at){
   body.appendChild(help);
   body.appendChild(el('div', 'pc-set-hr'));
   body.appendChild(alertsLink('pc-set-alerts'));
-  UI.pop(at, { title: 'Peerchat settings', body: body });
+  var d = UI.drawer({ title: 'Peerchat settings', body: body, from: at, onClose: function(){ if (SETD === d) SETD = null; } });
+  if (!d) return;
+  SETD = d;
+  // an older Newbound has no This app
+  if (UI.thisApp) UI.thisApp(d.body, { id: 'peerchat' });
 }
 // "Alerts for all apps": Alert settings under the bell, on this page when the
 // header has the bell (admins), else on the Applications page, in a new tab.
