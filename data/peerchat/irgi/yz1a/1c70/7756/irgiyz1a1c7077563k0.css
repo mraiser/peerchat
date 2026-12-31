@@ -57,26 +57,31 @@
 .pc .body { display: flex; min-height: 0; min-width: 0; }
 
 /* side list */
-.pc .side { width: 280px; flex: none; display: flex; flex-direction: column; background: var(--panel); border-right: 1px solid var(--line); min-width: 0; }
+/* The kit draws the side list (.nb-side, .nb-row, .nb-row-b: its panel, line, rows, the picked
+   row, the keyboard ring) and the search (.nb-pagefind), so a theme reaches them (DESIGN.md §X.4).
+   Peerchat keeps its own two-line rows' insides and sizes. */
+.pc .side { min-width: 0; }
 .pc .sbox { padding: 12px; border-bottom: 1px solid var(--line-soft); }
-.pc .field { position: relative; display: flex; align-items: center; }
+.pc .field { position: relative; display: flex; align-items: center; gap: 0; height: 32px; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: var(--ground); cursor: text; }
 .pc .field.grow { flex: 1; max-width: 420px; }
-.pc .field > svg { position: absolute; left: 8px; color: var(--text-dim); pointer-events: none; }
-.pc .field input { width: 100%; height: 32px; padding: 0 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--ground); font-size: 13px; }
+.pc .field > svg { position: absolute; left: 7px; color: var(--text-dim); pointer-events: none; }
+.pc .field input { width: 100%; height: 100%; padding: 0 32px; border: 0; background: none; font-size: 13px; }
 .pc .field input::placeholder { color: var(--text-dim); }
-.pc .field input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
-.pc .field kbd { position: absolute; right: 8px; height: 18px; display: grid; place-items: center; font-family: var(--mono); font-size: 11px; color: var(--text-dim); border: 1px solid var(--line); border-radius: 999px; padding: 0 4px; pointer-events: none; }
-.pc .field .qx { position: absolute; right: 4px; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; color: var(--text-dim); }
+.pc .field input:focus { outline: none; } /* design-ok: the ring is drawn around the field's box (.field:focus-within, below), not the input inside it */
+.pc .field:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+.pc .field:focus-within kbd { display: grid; }
+.pc .field kbd { position: absolute; right: 7px; height: 18px; display: grid; place-items: center; font-family: var(--mono); font-size: 11px; color: var(--text-dim); border: 1px solid var(--line); border-radius: 999px; padding: 0 4px; pointer-events: none; }
+.pc .field .qx { position: absolute; right: 3px; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; color: var(--text-dim); }
 .pc .field .qx:hover { color: var(--text); background: var(--panel-2); }
 .pc .list { flex: 1; overflow-y: auto; }
 .pc .none { padding: 16px; color: var(--text-dim); font-size: 13px; }
 .pc .none a { color: var(--accent); }
+.pc .side .seclbl { padding: 12px 16px 4px; }
 .pc .seclbl { padding: 12px 16px 4px; font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-dim); }
-.pc .row { position: relative; display: grid; grid-template-columns: 36px 1fr auto; column-gap: 12px; align-items: center; width: 100%; height: 56px; padding: 0 16px 0 12px; text-align: left; }
-.pc .row::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; }
-.pc .row:hover, .pc .row:focus-visible { background: var(--panel-2); outline: none; }
-.pc .row.on { background: var(--panel-2); }
-.pc .row.on::before { background: var(--accent); }
+.pc .pc-rw { height: 56px; padding-right: 16px; }
+.pc .pc-rw.pc-hitw { height: auto; }
+.pc .row { position: relative; display: grid; grid-template-columns: 36px 1fr auto; column-gap: 12px; align-items: center; width: 100%; height: 100%; padding: 0 0 0 10px; text-align: left; } /* design-ok: §X.14, 12 px in from the row's 2 px edge (the kit's .nb-row) */
+.pc .row:focus-visible, .pc .hit:focus-visible { outline: none; } /* design-ok: the kit draws the ring on the whole row, inside it */
 .pc .row .mid { min-width: 0; display: flex; flex-direction: column; }
 .pc .row .top { display: flex; align-items: center; gap: 4px; min-width: 0; height: 20px; }
 .pc .row .name { font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -86,11 +91,10 @@
 .pc mark { background: var(--accent-tint); color: var(--accent); }
 .pc .row .end { display: flex; flex-direction: column; align-items: flex-end; }
 .pc .row .time { font-family: var(--mono); font-size: 11px; color: var(--text-dim); line-height: 20px; height: 20px; }
-.pc .badge { min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--danger-tint); color: var(--danger-text); border: 1px solid var(--danger); font-size: 11px; font-weight: 500; display: grid; place-items: center; }
-.pc .badge.mute { background: var(--panel-3); color: var(--text-dim); border-color: var(--line); }
+.pc .badge { display: grid; place-items: center; }
+.pc .badge.mute { color: var(--text-dim); }
 .pc .badge.empty { visibility: hidden; }
-.pc .hit { display: grid; grid-template-columns: 36px 1fr auto; column-gap: 12px; align-items: center; width: 100%; padding: 8px 16px 8px 12px; text-align: left; }
-.pc .hit:hover, .pc .hit:focus-visible { background: var(--panel-2); outline: none; }
+.pc .hit { display: grid; grid-template-columns: 36px 1fr auto; column-gap: 12px; align-items: center; width: 100%; padding: 8px 0 8px 10px; text-align: left; } /* design-ok: §X.14, 12 px in from the row's 2 px edge (the kit's .nb-row) */
 .pc .hit .name { font-size: 14px; font-weight: 500; line-height: 20px; }
 .pc .hit .snip { font-size: 13px; color: var(--text-dim); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 20px; overflow-wrap: anywhere; }
 .pc .hit .time { font-family: var(--mono); font-size: 11px; color: var(--text-dim); align-self: start; line-height: 20px; }
