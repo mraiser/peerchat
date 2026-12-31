@@ -161,8 +161,11 @@ function syncClaim(){
 }
 
 // ---- chat list ----
+// The kit's side-list row (.nb-row around its .nb-row-b button): the theme draws it.
 function chatRow(c){
-  var row = el('button', 'row' + (c.id == S.peer ? ' on' : ''));
+  var w = el('div', 'nb-row pc-rw' + (c.id == S.peer ? ' on' : ''));
+  var row = el('button', 'nb-row-b row' + (c.id == S.peer ? ' on' : ''));
+  w.appendChild(row);
   row.type = 'button';
   row.setAttribute('role', 'listitem');
   row.appendChild(avatar(c));
@@ -177,12 +180,12 @@ function chatRow(c){
   row.appendChild(mid);
   var end = el('span', 'end');
   end.appendChild(el('span', 'time', stamp(c.time)));
-  var b = el('span', 'badge' + (isMuted(c) ? ' mute' : '') + (c.unread > 0 ? '' : ' empty'), c.unread > 99 ? '99+' : String(c.unread || 0));
+  var b = el('span', 'nb-count badge' + (isMuted(c) ? ' mute' : ' red') + (c.unread > 0 ? '' : ' empty'), c.unread > 99 ? '99+' : String(c.unread || 0));
   end.appendChild(b);
   row.appendChild(end);
   row.title = c.name + (c.connected ? ' · online' : ' · offline');
   row.addEventListener('click', function(){ open(c.id); });
-  return row;
+  return w;
 }
 
 function sorted(){
@@ -213,15 +216,17 @@ function renderSearch(list){
   var names = S.filter != 'all' ? [] : sorted().filter(function(c){ return c.name.toLowerCase().indexOf(k) >= 0; });
   var hits = (S.hits || []).filter(function(h){ return S.filter == 'all' || hitKind(h) == S.filter; });
   if (names.length) {
-    list.appendChild(el('div', 'seclbl', 'Chats'));
+    list.appendChild(el('div', 'nb-mlabel seclbl', 'Chats'));
     names.forEach(function(c){ list.appendChild(chatRow(c)); });
   }
   if (S.hits == null) { if (!names.length) list.appendChild(el('div', 'noresult', 'Searching…')); return; }
   if (hits.length) {
-    list.appendChild(el('div', 'seclbl', 'Messages'));
+    list.appendChild(el('div', 'nb-mlabel seclbl', 'Messages'));
     hits.forEach(function(h){
       var c = chatOf(h.peer);
-      var b = el('button', 'hit');
+      var w = el('div', 'nb-row pc-rw pc-hitw');
+      var b = el('button', 'nb-row-b hit');
+      w.appendChild(b);
       b.type = 'button';
       b.appendChild(avatar(c));
       var mid = el('span', 'mid');
@@ -234,7 +239,7 @@ function renderSearch(list){
       b.appendChild(mid);
       b.appendChild(el('span', 'time', stamp(h.time)));
       b.addEventListener('click', function(){ open(h.peer, h.id); });
-      list.appendChild(b);
+      list.appendChild(w);
     });
   }
   if (!names.length && !hits.length) list.appendChild(el('div', 'noresult', 'Nothing found for “' + S.query + '”.'));
@@ -897,7 +902,7 @@ function useEmoji(e){ var r = recent().filter(function(x){ return x != e; }); r.
 function emojiPicker(at, onPick, o){
   o = o || {};
   var tabs = o.title ? '' : '<div class="tabs" role="tablist"><button type="button" class="tab on" data-tab="emoji" role="tab">Emoji</button><button type="button" class="tab" data-tab="stickers" role="tab">Stickers</button></div>';
-  var p = openPop((o.title ? '<div class="ttl">' + esc(o.title) + '</div>' : tabs) + '<div class="sb"><div class="field">' + ico('search', 's') + '<input placeholder="Search emoji" aria-label="Search emoji"></div></div><div class="grid"><div class="emo-empty empty">Loading…</div></div><div class="catbar"></div>', at, 'emo', { alignRight: !o.title, above: !o.title, role: 'dialog', mid: o.mid });
+  var p = openPop((o.title ? '<div class="ttl">' + esc(o.title) + '</div>' : tabs) + '<div class="sb"><div class="nb-pagefind field">' + ico('search', 's') + '<input placeholder="Search emoji" aria-label="Search emoji"></div></div><div class="grid"><div class="emo-empty empty">Loading…</div></div><div class="catbar"></div>', at, 'emo', { alignRight: !o.title, above: !o.title, role: 'dialog', mid: o.mid });
   var grid = q('.grid', p), input = q('input', p);
   function draw(k){
     grid.textContent = '';

@@ -1,20 +1,20 @@
 <div class='data-control' data-control='app:tokens:{}' hidden></div>
 <div class='data-control' data-control='app:ui:{}'></div>
 
-<div class="pc">
+<div class="pc nb-page">
   <div class='data-control pc-hdr' data-control='app:header:{"title":"Peerchat","help":"#help","settings":true}'></div>
 
   <div class="nb-frame"><main data-region="center" class="body" hidden>
-    <nav class="side" aria-label="Chats">
-      <div class="sbox">
-        <div class="field">
+    <nav class="nb-side side" aria-label="Chats">
+      <div class="nb-side-find sbox">
+        <div class="nb-pagefind field">
           <svg class="i s"><use href="#pc-i-search"/></svg>
           <input class="q" placeholder="Search all chats" autocomplete="off" aria-label="Search all chats">
           <kbd class="qk">/</kbd>
           <button class="qx" title="Clear search" aria-label="Clear search" hidden><svg class="i s"><use href="#pc-i-x"/></svg></button>
         </div>
       </div>
-      <div class="list" role="list"></div>
+      <div class="nb-side-list list" role="list"></div>
       <div class="none" hidden>No peers yet. Connect to one in the <a href="../peer/index.html">Peers</a> app.</div>
     </nav>
 
@@ -37,7 +37,7 @@
         </div>
       </div>
       <div class="ch" data-bar="find" hidden>
-        <div class="field grow">
+        <div class="nb-pagefind field grow">
           <svg class="i s"><use href="#pc-i-search"/></svg>
           <input class="fq" placeholder="Search in this chat" autocomplete="off" aria-label="Search in this chat">
         </div>
