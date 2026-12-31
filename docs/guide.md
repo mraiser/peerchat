@@ -297,6 +297,8 @@ Search
 
 Chat info
 
+With **Show details** on, an ⓘ next to **Notifications**, **Chat background** and **Export** says what each does.
+
 - `CHAT-51` **Chat info** shows the shared **Media**, **Files** and **Links** of the chat.
 - `CHAT-52` **Alerts for this chat** mutes a chat for 1 hour, 8 hours, 1 day, or until you turn it back on. Messages still arrive.
 - `CHAT-53` **Chat background** sets a preset or a photo for this chat, on this device only.
