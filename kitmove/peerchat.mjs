@@ -33,6 +33,7 @@ export const groups = {
   menu: PAIR,
   files: PAIR,
   info: PAIR,
+  infohelp: PAIR,
   clear: PAIR,
   find: PAIR,
   // this Peerchat on A, the other side's (the branch's base) on B
@@ -533,6 +534,52 @@ export const tasks = [
       await t.see('Exported ');
       await t.click('button', 'Close chat info');
       await t.shot('dusk', { full: true });
+    },
+  },
+  {
+    id: 'info-help', group: 'infohelp', features: ['CHAT-52', 'CHAT-53', 'CHAT-56', 'CHAT-60'],
+    title: 'Chat info\'s explanations are in ⓘs by their headings (with Show details on); the disappearing-messages warning and the Older Peerchat line stay on screen, in American English',
+    run: async (t) => {
+      await home(t);
+      const b = await other(t, 'A');
+      // B marked as an older Peerchat (v 1), so the Older Peerchat section shows
+      const all = await t.http('A', '/peerchat/chats');
+      (all.data || []).forEach((c) => { if (c.id === b.id) c.v = 1; });
+      await t.intercept([{ cmd: 'peerchat.chats', action: 'fulfill', body: all }]);
+      await home(t);
+      await t.eval(`localStorage.removeItem('nb-showdetails'), document.body.classList.remove('nb-details'), 0`);
+      await pick(t, b.name);
+      await t.click('button', 'Chat info');
+      await t.see('Chat info');
+      const LINES = {
+        Notifications: 'Muting stops pop-ups and notifications for this chat. Messages still arrive.',
+        'Chat background': 'sees their own background, unless they use the one you suggest.',
+        Export: 'Every message in this chat. The .zip also holds every photo, video and file that is on this device.',
+      };
+      // what an older Peerchat on the other side means stays on screen (Alex, Dec 30)
+      const OLDER = 'They see your messages as plain text, get a note instead of files, and get edits, deletions and reactions once they update.';
+      const shown = () => t.eval(`document.body.innerText`);
+      // Show details off: the explanations aren't on screen; the warning and the way to Alert settings are
+      let tx = await shown();
+      for (const [k, v] of Object.entries(LINES)) t.expect(!tx.includes(v), k + '\'s explanation is on screen with Show details off');
+      t.expect(/New messages in this chat disappear after this time, on both devices\./.test(tx), 'the disappearing-messages warning left the screen');
+      t.expect(/Peerchat honors it, but/.test(tx) && !/honour/i.test(tx), 'the disappearing-messages warning isn\'t in American English ("honors")');
+      t.expect(tx.includes(OLDER), 'the Older Peerchat line left the screen');
+      await t.find('link', 'Alerts for all apps');
+      await t.see('Older Peerchat');
+      await t.shot('help-off', { full: true });
+      // Show details on: an ⓘ by each heading holds its explanation
+      await t.click('switch', /^(Show details|Nothing to explain on this page)$/);
+      for (const [k, v] of Object.entries(LINES)) {
+        const data = await t.eval(`(()=>{const b=[...document.querySelectorAll('button.nb-info')].find(e=>e.getAttribute('aria-label')===${JSON.stringify('About ' + k)}); return b && b.offsetParent ? b.getAttribute('data-info') : null;})()`);
+        t.expect(data && data.includes(v), 'no ⓘ with ' + k + '\'s explanation by its heading');
+      }
+      t.expect(await t.eval(`!document.querySelector('button.nb-info[aria-label="About Older Peerchat"]')`), 'Older Peerchat got an ⓘ; its line stays on screen');
+      await t.click('button', 'About Notifications');
+      await t.see('Muting stops pop-ups and notifications for this chat.');
+      await t.shot('help-on', { keepFocus: true });
+      await t.press('Escape');
+      await t.click('switch', /^(Show details|Nothing to explain on this page)$/);
     },
   },
   {

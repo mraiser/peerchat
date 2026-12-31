@@ -130,7 +130,7 @@ down by themselves; other files when you click.
 - Message text is 1 to 16000 bytes; a file up to 2 GB; a zip export up
   to 4 GB.
 - "Delete for everyone", disappearing messages and clearing the other
-  side are requests the other Peerchat honours. Nothing can undo a copy
+  side are requests the other Peerchat honors. Nothing can undo a copy
   or screenshot already made.
 - Recording voice and video messages needs a secure page (https, or the
   device itself); plain http over the network cannot record.
